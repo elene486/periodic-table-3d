@@ -1,12 +1,28 @@
 "use client";
 
-import { Suspense, useLayoutEffect, useRef } from "react";
+import { Suspense, useLayoutEffect, useRef, useSyncExternalStore, type ComponentRef, type RefObject } from "react";
 import type { DirectionalLight } from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, OrbitControls } from "@react-three/drei";
 import CopperNugget from "./CopperNugget";
 
-function Controls() {
+export type NuggetControls = ComponentRef<typeof OrbitControls>;
+
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+function useReducedMotion() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(REDUCED_MOTION);
+      query.addEventListener("change", onChange);
+      return () => query.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(REDUCED_MOTION).matches,
+  );
+}
+
+function Controls({ controls }: { controls: RefObject<NuggetControls | null> }) {
+  const reducedMotion = useReducedMotion();
   const get = useThree((state) => state.get);
   const aspect = useThree((state) => state.size.width / state.size.height);
   // Stand further back on narrow screens so the whole nugget fits.
@@ -18,7 +34,16 @@ function Controls() {
     invalidate();
   }, [get, distance]);
 
-  return <OrbitControls enablePan={false} minDistance={2.6} maxDistance={distance * 1.5} />;
+  return (
+    <OrbitControls
+      ref={controls}
+      enablePan={false}
+      // Damping keeps the nugget gliding after you let go.
+      enableDamping={!reducedMotion}
+      minDistance={2.6}
+      maxDistance={distance * 1.5}
+    />
+  );
 }
 
 // The lights turn with the viewer, as if you were turning the nugget in your
@@ -35,22 +60,27 @@ function StudioLights() {
   return <directionalLight ref={light} intensity={1.5} />;
 }
 
-export default function CopperScene() {
+export default function CopperScene({
+  controls,
+  onReady,
+}: {
+  controls: RefObject<NuggetControls | null>;
+  onReady: () => void;
+}) {
   return (
     <Canvas
       // Only redraw when something moves, to save battery.
       frameloop="demand"
       dpr={[1, 2]}
       camera={{ position: [0, 0.5, 5], fov: 35 }}
-      fallback={<p>Your browser can&apos;t show 3D graphics.</p>}
     >
       <Suspense fallback={null}>
         <Environment files="/hdri/studio.hdr" environmentIntensity={0.85} />
-        <CopperNugget />
+        <CopperNugget onReady={onReady} />
         <ContactShadows position={[0, -1.3, 0]} scale={6} far={2.6} blur={2.4} opacity={0.55} frames={1} />
       </Suspense>
       <StudioLights />
-      <Controls />
+      <Controls controls={controls} />
     </Canvas>
   );
 }

@@ -24,7 +24,8 @@ export default function CopperPage() {
           <CopperViewer />
         </div>
         <div className="space-y-1 px-4 pb-4 text-center text-xs leading-relaxed">
-          <p>Drag to rotate. Scroll or pinch to zoom.</p>
+          <p className="pointer-coarse:hidden">Drag or use arrow keys to rotate. Scroll or press + and − to zoom.</p>
+          <p className="hidden pointer-coarse:block">Swipe sideways to rotate. Pinch to zoom.</p>
           <p>
             Simulated look, based on photos of a real copper nugget. Photo credit:{" "}
             <a href={SOURCES.nuggetPhotos.url} target="_blank" rel="noreferrer" className="whitespace-nowrap underline underline-offset-2">

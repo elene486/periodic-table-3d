@@ -1,5 +1,3 @@
-import { BufferAttribute, BufferGeometry } from "three";
-
 // The nugget is described as a "distance field": a function that says how far
 // any point is from the surface (negative = inside the metal). That lets us
 // melt lumps together and carve pits, then wrap the result in triangles.
@@ -133,8 +131,15 @@ const MIN: Vec3 = [-1.4, -1.25, -0.72];
 const MAX: Vec3 = [1.4, 1.25, 0.72];
 const BLOCK = 8;
 
+export type NuggetMesh = {
+  positions: Float32Array<ArrayBuffer>;
+  normals: Float32Array<ArrayBuffer>;
+  cavity: Float32Array<ArrayBuffer>;
+  triangles: Uint32Array<ArrayBuffer>;
+};
+
 /** Builds the nugget mesh ("surface nets"), plus how sheltered each point is. */
-export function createNuggetGeometry() {
+export function buildNuggetMesh(): NuggetMesh {
   const nx = Math.ceil((MAX[0] - MIN[0]) / STEP) + 1;
   const ny = Math.ceil((MAX[1] - MIN[1]) / STEP) + 1;
   const nz = Math.ceil((MAX[2] - MIN[2]) / STEP) + 1;
@@ -231,11 +236,10 @@ export function createNuggetGeometry() {
     cavity[n] = clamp01(shelter / 3);
   }
 
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new BufferAttribute(new Float32Array(positions), 3));
-  geometry.setAttribute("normal", new BufferAttribute(normals, 3));
-  geometry.setAttribute("cavity", new BufferAttribute(cavity, 1));
-  geometry.setIndex(triangles);
-  geometry.computeBoundingSphere();
-  return geometry;
+  return {
+    positions: new Float32Array(positions),
+    normals,
+    cavity,
+    triangles: new Uint32Array(triangles),
+  };
 }
