@@ -65,7 +65,7 @@ function Message({ children }: { children: ReactNode }) {
 /** Covers the canvas, which browsers may paint white once 3D has stopped. */
 function StoppedMessage({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#17110f] px-6 text-center text-[#cbbcb2] lg:pr-[42%]">
+    <div className="journey-stopped absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#17110f] px-6 text-center text-[#cbbcb2] lg:pr-[42%]">
       <p className="max-w-sm">
         The 3D view isn&apos;t working right now, but all the facts still are. If trying again
         doesn&apos;t help, quit your browser completely and open it again.
@@ -75,15 +75,26 @@ function StoppedMessage({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Shows a message instead of breaking the page when 3D can't start. */
-class StageBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+/** Keeps the page working when 3D can't start. */
+class StageBoundary extends Component<{ children: ReactNode; onFailed: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
-  render() {
-    return this.state.failed ? <StoppedMessage onRetry={this.props.onRetry} /> : this.props.children;
+  componentDidCatch() {
+    this.props.onFailed();
   }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/** Asks the browser for a tiny test canvas, to see if 3D is possible again. */
+function canDraw() {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  if (!gl || gl.isContextLost()) return false;
+  gl.getExtension("WEBGL_lose_context")?.loseContext(); // hand it back at once
+  return true;
 }
 
 const SUBSHELLS = VALUES.configFull.value.split(" ");
@@ -142,17 +153,42 @@ export default function Journey() {
   );
 
   // Runs on every frame, so it writes to the page directly.
+  const drawn = useRef("");
   const drawScale = useCallback(({ label, pixels }: { label: string; pixels: number }) => {
-    if (barLabel.current) barLabel.current.textContent = label;
-    if (bar.current) bar.current.style.width = `${pixels}px`;
+    const next = `${label} ${pixels.toFixed(1)}`;
+    if (next === drawn.current || !barLabel.current || !bar.current) return;
+    drawn.current = next;
+    barLabel.current.textContent = label;
+    bar.current.style.width = `${pixels.toFixed(1)}px`;
   }, []);
 
-  const onLost = useCallback(() => setLost(true), []);
+  const losses = useRef<number[]>([]);
+  const onLost = useCallback(() => {
+    losses.current.push(performance.now());
+    setLost(true);
+  }, []);
   const restart = useCallback(() => {
     setLost(false);
     setReady([false, false, false, false]);
     setAttempt((before) => before + 1);
   }, []);
+
+  // Bring lost 3D back by itself. Browsers don't always say when 3D is possible
+  // again, so keep asking. If it was just lost several times in a row, wait
+  // longer, so we don't push the graphics card over again.
+  useEffect(() => {
+    if (!lost) return;
+    const recent = losses.current.filter((time) => performance.now() - time < 120_000).length;
+    let wait = recent > 2 ? 15_000 : 1000;
+    let timer = setTimeout(function check() {
+      if (!document.hidden) {
+        if (canDraw()) return restart();
+        wait = Math.min(wait * 1.5, 20_000);
+      }
+      timer = setTimeout(check, wait);
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [lost, restart]);
 
   const facts = [
     <SampleFacts key="sample" />,
@@ -168,14 +204,14 @@ export default function Journey() {
         className="sticky top-0 z-10 h-[52svh] cursor-grab touch-pan-y overflow-hidden bg-[#17110f] bg-[radial-gradient(circle_at_50%_48%,#4a3127,#17110f_70%)] select-none active:cursor-grabbing lg:z-0 lg:-mb-[100dvh] lg:h-dvh lg:bg-[radial-gradient(circle_at_30%_48%,#4a3127,#17110f_52%)]"
       >
         <div role="img" aria-label={DESCRIPTIONS[active]} className="absolute inset-x-0 top-2 bottom-[6.5rem] lg:inset-0">
-          <StageBoundary key={attempt} onRetry={restart}>
+          <StageBoundary key={attempt} onFailed={onLost}>
             <Stage
               view={view} wide={wide} near={near} bent={bent} play={play} heavy={heavy}
               onScale={drawScale} onReady={onReady} onStep={setStep}
-              onLost={onLost} onRestored={restart}
+              onLost={onLost}
             />
-            {lost ? <StoppedMessage onRetry={restart} /> : !ready[active] && <Message>Loading 3D…</Message>}
           </StageBoundary>
+          {lost ? <StoppedMessage onRetry={restart} /> : !ready[active] && <Message>Loading 3D…</Message>}
         </div>
         {/* Without motion, each level fades in from the background instead. */}
         {reduced ? (

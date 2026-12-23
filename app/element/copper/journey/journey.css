@@ -23,12 +23,22 @@ body:has(.journey-panel) {
   background: radial-gradient(circle at 30% 48%, #8a4a2a, #3a2018 45%, #17110f 85%);
 }
 
-.journey-panel {
-  transition: opacity 500ms ease, transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
-}
 .journey-panel[data-away="true"] {
   opacity: 0;
   transform: translateY(28px);
+}
+/* Frosted glass is slow to draw, and very slow without a graphics card. Skip it
+   where it can't be seen: on hidden panels (after they fade out), and when there
+   is no 3D behind the glass. */
+.journey-panel {
+  transition: opacity 500ms ease, transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1), backdrop-filter 0s;
+}
+.journey-panel[data-away="true"] {
+  backdrop-filter: none;
+  transition-delay: 0s, 0s, 500ms;
+}
+div:has(.journey-stopped) > section .journey-panel {
+  backdrop-filter: none;
 }
 
 .journey-fade {

@@ -51,6 +51,8 @@ export function createView() {
 
     /** 0 is the sample, 3 is the nucleus. In between, the camera is travelling. */
     setDepth(value: number) {
+      // Scrolling inside a level changes nothing, so don't draw it again.
+      if (value === target) return;
       target = value;
       invalidate();
     },

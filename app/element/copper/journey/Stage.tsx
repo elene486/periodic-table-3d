@@ -31,17 +31,13 @@ function useSharpness() {
   );
 }
 
-/** Tells the page when the graphics card drops our 3D, and when it is back. */
-function ConnectionWatch({ onLost, onRestored }: { onLost: () => void; onRestored: () => void }) {
+/** Tells the page when the graphics card drops our 3D. */
+function ConnectionWatch({ onLost }: { onLost: () => void }) {
   const canvas = useThree((state) => state.gl.domElement);
   useEffect(() => {
     canvas.addEventListener("webglcontextlost", onLost);
-    canvas.addEventListener("webglcontextrestored", onRestored);
-    return () => {
-      canvas.removeEventListener("webglcontextlost", onLost);
-      canvas.removeEventListener("webglcontextrestored", onRestored);
-    };
-  }, [canvas, onLost, onRestored]);
+    return () => canvas.removeEventListener("webglcontextlost", onLost);
+  }, [canvas, onLost]);
   return null;
 }
 
@@ -91,7 +87,6 @@ export default function Stage({
   onReady,
   onStep,
   onLost,
-  onRestored,
 }: {
   view: View;
   wide: boolean;
@@ -104,7 +99,6 @@ export default function Stage({
   onReady: (level: number) => void;
   onStep: (step: number) => void;
   onLost: () => void;
-  onRestored: () => void;
 }) {
   const sharpness = useSharpness();
   return (
@@ -115,7 +109,7 @@ export default function Stage({
       camera={{ position: [0, 0.5, 5], fov: FIELD_OF_VIEW }}
       style={{ pointerEvents: "none" }}
     >
-      <ConnectionWatch onLost={onLost} onRestored={onRestored} />
+      <ConnectionWatch onLost={onLost} />
       <Rig view={view} wide={wide} onScale={onScale} />
       <Suspense fallback={null}>
         <Environment files="/hdri/studio.hdr" environmentIntensity={0.85} />

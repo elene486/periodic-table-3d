@@ -37,7 +37,10 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
       }
       depth = Math.min(LAST, depth);
       view.setDepth(depth);
-      journey.current!.style.setProperty("--depth", String(depth));
+      // Set only where it is used. On the whole journey, every fact would have
+      // to be restyled on each frame.
+      for (const element of journey.current!.querySelectorAll<HTMLElement>(".journey-rail, .journey-veil"))
+        element.style.setProperty("--depth", String(depth));
       setActive(Math.round(depth));
       setNear((before) => {
         const after = before.map((seen, i) => seen || (depth > i - 0.95 && depth < i + 1));
