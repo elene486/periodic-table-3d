@@ -33,6 +33,13 @@ export const SOURCES = {
   usgs: { name: "US Geological Survey, Copper 2025", url: "https://pubs.usgs.gov/periodicals/mcs2025/mcs2025-copper.pdf" },
   epa: { name: "US EPA, Lead and Copper Rule", url: "https://www.epa.gov/dwreginfo/lead-and-copper-rule" },
   niosh: { name: "NIOSH Pocket Guide, copper", url: "https://www.cdc.gov/niosh/npg/npgd0150.html" },
+  crystalCell: { name: "WebElements, copper crystal structure", url: "https://www.webelements.com/copper/crystal_structure.html" },
+  crystals: { name: "OpenStax Chemistry 2e, 10.6", url: "https://openstax.org/books/chemistry-2e/pages/10-6-lattice-structures-in-crystalline-solids" },
+  bending: { name: "Purdue University, structure of metals", url: "https://chemed.chem.purdue.edu/genchem/topicreview/bp/ch13/structure.php" },
+  slip: { name: "DoITPoMS, Slip in CCP metals", url: "https://www.doitpoms.ac.uk/tlplib/slip/slip_in_ccp.php" },
+  orbitalSizes: { name: "WebElements, copper atom sizes", url: "https://www.webelements.com/copper/atom_sizes.html" },
+  nuclearCharge: { name: "WebElements, copper atom data", url: "https://www.webelements.com/copper/atoms.html" },
+  nucleusSize: { name: "IAEA, Nuclear Charge Radii", url: "https://www-nds.iaea.org/radii" },
   nuggetPhotos: { name: "images-of-elements.com", url: "https://images-of-elements.com/copper.php" },
 } satisfies Record<string, Source>;
 
@@ -73,6 +80,20 @@ export const VALUES = {
   boilingC: { value: "2562", unit: "°C", source: "pubchem", note: "Converted: 2835 − 273.15, rounded." },
   density: { value: "8.933", unit: "g/cm^{3}", source: "pubchem" },
 
+  // Crystal
+  cellWidth: { value: "361.49", unit: "pm", source: "crystalCell" },
+  neighbors: { value: "12", source: "crystals" },
+  atomsPerCell: { value: "4", source: "crystals", note: "Counted by sharing: atoms on corners and faces belong to more than one cell." },
+  spaceFilled: { value: "74", unit: "%", source: "crystals" },
+  slipWays: { value: "12", source: "slip", note: "3 directions in each of 4 kinds of layer." },
+
+  // Atom and nucleus sizes
+  radius3d: { value: "32.5", unit: "pm", source: "orbitalSizes", note: "Calculated distance where a 3d electron is most likely to be." },
+  radius4s: { value: "137.4", unit: "pm", source: "orbitalSizes", note: "Calculated distance where a 4s electron is most likely to be." },
+  nucleus63: { value: "3.8823", unit: "fm", source: "nucleusSize", note: "Average (rms) radius of the electric charge." },
+  nucleus65: { value: "3.9022", unit: "fm", source: "nucleusSize", note: "Average (rms) radius of the electric charge." },
+  emptiness: { value: "35,000", source: "nucleusSize", note: "Calculated and rounded: 137.4 pm ÷ 3.8823 fm. The 137.4 pm is from WebElements." },
+
   // Isotopes
   mass63: { value: "62.929597", unit: "u", source: "ciaawCopper", note: "Listed as 62.929 597(3)." },
   mass65: { value: "64.927790", unit: "u", source: "ciaawCopper", note: "Listed as 64.927 790(5)." },
@@ -111,6 +132,33 @@ export const ATOM = {
     { term: "Cu^{2+}", text: "has lost one 3d electron too: `[Ar] 3d^{9}`.", source: "configurations", note: "Worked out from the configuration." },
   ],
 } satisfies Record<string, Line | Line[] | string>;
+
+export const CRYSTAL = {
+  structure: [
+    { term: "Face-centered cubic:", text: "an atom sits on every corner and in the middle of every face.", source: "crystals" },
+    { term: "Unit cell:", text: "the smallest block that repeats. It is [[cellWidth]] wide.", source: "crystalCell" },
+    { term: "Tightly packed:", text: "each atom touches [[neighbors]] others. Atoms fill [[spaceFilled]] of the space.", source: "crystals" },
+  ],
+  bending: [
+    { term: "Layers slide:", text: "push hard enough and one layer of atoms slips over the next.", source: "bending" },
+    { term: "Many ways to slip:", text: "this packing has [[slipWays]], so copper bends easily.", source: "slip" },
+  ],
+} satisfies Record<string, Line[]>;
+
+export const CLOUD = {
+  sizes: { term: "Subshell size:", text: "from [[radius3d]] for 3d to [[radius4s]] for 4s, the outer one.", source: "orbitalSizes" },
+} satisfies Record<string, Line>;
+
+export const NUCLEUS = {
+  size: { term: "Tiny:", text: "its radius is [[nucleus63]]. The 4s cloud reaches about [[emptiness]] times farther.", source: "nucleusSize" },
+} satisfies Record<string, Line>;
+
+// Effective nuclear charge: how strongly each subshell is pulled inward. The
+// electron cloud is drawn from these. Source: nuclearCharge.
+export const EFFECTIVE_CHARGE = { "1s": 28.3386, "2s": 21.02, "2p": 25.1, "3s": 15.59, "3p": 14.73, "3d": 13.2, "4s": 5.84 };
+
+/** The real nugget in the reference photos. Source: nuggetPhotos. */
+export const NUGGET_GRAMS = 44;
 
 export type Bar = { name: string; value: number };
 

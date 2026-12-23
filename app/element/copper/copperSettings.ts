@@ -88,3 +88,18 @@ export const PATINA = {
   creaseBoost: 0.24,
   clustering: 0.95,
 };
+
+// --- The journey (crystal, atom and nucleus). Also chosen by eye. ---
+
+/** Page colours, as CSS hex. Keep in step with the classes in the page files. */
+export const JOURNEY = {
+  copper: "#d98a5b",
+  hotCopper: "#f6c9a4",
+  /** The one cool accent. It always means "look here". */
+  verdigris: "#73c7b5",
+  crystalAtom: "#a8522b",
+  proton: "#d0713f",
+  neutron: "#8d8079",
+  /** Dots drawn per electron in the cloud. */
+  dotsPerElectron: 2200,
+};

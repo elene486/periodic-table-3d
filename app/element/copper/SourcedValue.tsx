@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useId, useRef, type ReactNode } from "react";
+import CountUp from "./CountUp";
 import { SOURCES, VALUES, type SourceId, type Value, type ValueId } from "./copperFacts";
 
 // Turns the simple markup used in copperFacts.ts into real text.
@@ -92,7 +93,7 @@ export function Sourced({
         aria-describedby={id}
         onFocus={show}
         onClick={show}
-        className={`cursor-help rounded-sm text-left underline decoration-[#b4602f] decoration-dotted decoration-1 underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#9a4a1f] ${className}`}
+        className={`cursor-help rounded-sm text-left underline decoration-[#d98a5b] decoration-dotted decoration-1 underline-offset-4 outline-offset-2 focus-visible:outline-2 focus-visible:outline-[#f6c9a4] ${className}`}
       >
         {children}
       </button>
@@ -100,24 +101,27 @@ export function Sourced({
         ref={popup}
         id={id}
         popover="manual"
-        className="fixed inset-auto m-0 max-w-72 rounded-lg bg-neutral-900 px-3 py-2 font-(family-name:--font-inter) text-xs font-normal leading-relaxed text-white shadow-lg"
+        className="fixed inset-auto m-0 max-w-72 rounded-lg bg-[#f3ebe5] px-3 py-2 font-(family-name:--font-inter) text-xs font-normal leading-relaxed text-[#17110f] shadow-lg"
       >
         Source:{" "}
         <a href={url} target="_blank" rel="noreferrer" className="underline underline-offset-2">
           {name}
         </a>
-        {note && <span className="block text-neutral-300">{note}</span>}
+        {note && <span className="block text-[#5c4a41]">{note}</span>}
       </span>
     </span>
   );
 }
 
-/** A value from copperFacts.ts with its unit and source. */
-export function SourcedValue({ id, className = "" }: { id: ValueId; className?: string }) {
+/** A value from copperFacts.ts with its unit and source. Plain numbers count up. */
+export function SourcedValue({ id, count = false, className = "" }: { id: ValueId; count?: boolean; className?: string }) {
   const { value, unit, source, note }: Value = VALUES[id];
+  const space = unit && unit !== "%" ? " " : "";
   return (
     <Sourced source={source} note={note} className={`font-(family-name:--font-plex-mono) ${className}`}>
-      <Rich text={unit === "%" ? `${value}%` : unit ? `${value} ${unit}` : value} />
+      {count ? <CountUp text={value} /> : <Rich text={value} />}
+      {space}
+      {unit && <Rich text={unit} />}
     </Sourced>
   );
 }

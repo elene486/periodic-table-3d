@@ -1,0 +1,264 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import {
+  Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode,
+} from "react";
+import { SOURCES, VALUES } from "../copperFacts";
+import { BUTTON, MONO, TITLE } from "../FactParts";
+import { Rich } from "../SourcedValue";
+import { AtomFacts, CrystalFacts, NucleusFacts, SampleFacts } from "./LevelFacts";
+import { useJourneyScroll } from "./useJourneyScroll";
+import { useTurning } from "./useTurning";
+import { createView, LEVELS } from "./view";
+
+// The 3D code needs the browser's graphics card, so it never runs on the server.
+const Stage = dynamic(() => import("./Stage"), { ssr: false });
+
+function useMedia(query: string) {
+  return useSyncExternalStore(
+    useCallback((onChange) => {
+      const media = window.matchMedia(query);
+      media.addEventListener("change", onChange);
+      return () => media.removeEventListener("change", onChange);
+    }, [query]),
+    () => window.matchMedia(query).matches,
+    () => false,
+  );
+}
+
+const HEADINGS = ["A piece of copper", "Rows of atoms", "One copper atom", "The nucleus"];
+
+const DESCRIPTIONS = [
+  "3D model: a lumpy, rounded copper nugget, wider than it is tall. It is shiny orange-brown metal with darker tarnish in the creases and small pits across its surface.",
+  "3D model: copper atoms drawn as balls packed tightly in flat layers. One cube-shaped unit cell glows, with a green outline. It has an atom on each corner and one in the middle of each face.",
+  "3D model: a round glowing cloud of dots, thick in the center and thin at the edge. Dots show where electrons are likely to be. The subshells light up one by one, then one electron moves from 4s to 3d.",
+  "3D model: a tight ball of 29 orange protons and 34 gray neutrons. Choosing copper-65 adds 2 neutrons, shown in green.",
+];
+
+const HONEST_LABELS: ReactNode[] = [
+  <>
+    Simulated look, based on photos of a real copper nugget. Photo credit:{" "}
+    <a href={SOURCES.nuggetPhotos.url} target="_blank" rel="noreferrer" className="whitespace-nowrap underline underline-offset-2">
+      {SOURCES.nuggetPhotos.name}
+    </a>
+    . Size is estimated.
+  </>,
+  "Atoms aren't hard balls, and the colors are not real.",
+  <>
+    Probability cloud, not a path. Simplified model, colors not real.{" "}
+    <a href={SOURCES.nuclearCharge.url} target="_blank" rel="noreferrer" className="whitespace-nowrap underline underline-offset-2">
+      Data: WebElements
+    </a>
+  </>,
+  "Simplified model. These aren't hard balls, and the colors are not real.",
+];
+
+function Message({ children }: { children: ReactNode }) {
+  return (
+    <p className="pointer-events-none absolute inset-y-0 left-0 flex w-full items-center justify-center text-[#cbbcb2] lg:w-[60%]">
+      {children}
+    </p>
+  );
+}
+
+/** Covers the canvas, which browsers may paint white once 3D has stopped. */
+function StoppedMessage({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#17110f] px-6 text-center text-[#cbbcb2] lg:pr-[42%]">
+      <p className="max-w-sm">
+        The 3D view isn&apos;t working right now, but all the facts still are. If trying again
+        doesn&apos;t help, quit your browser completely and open it again.
+      </p>
+      <button type="button" onClick={onRetry} className={BUTTON}>Try 3D again</button>
+    </div>
+  );
+}
+
+/** Shows a message instead of breaking the page when 3D can't start. */
+class StageBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? <StoppedMessage onRetry={this.props.onRetry} /> : this.props.children;
+  }
+}
+
+const SUBSHELLS = VALUES.configFull.value.split(" ");
+
+/** The configuration, typed out as the cloud fills. Step 8 is the 4s electron moving to 3d. */
+function TypedConfiguration({ step }: { step: number }) {
+  const moved = step > SUBSHELLS.length;
+  const parts = SUBSHELLS.map((part) => {
+    if (moved || !/3d|4s/.test(part)) return part;
+    return part.startsWith("3d") ? "3d^{9}" : "4s^{2}";
+  });
+  return (
+    <p aria-hidden className={`${MONO} flex gap-[0.45em] whitespace-nowrap text-[clamp(0.95rem,1.9vw,1.75rem)]`}>
+      {parts.map((part, i) => (
+        <span
+          key={i}
+          className="transition-[opacity,color] duration-300"
+          style={{ opacity: step > i ? 1 : 0, color: moved && i > 4 ? "#73c7b5" : step === i + 1 ? "#f6c9a4" : "#d98a5b" }}
+        >
+          <Rich text={part} />
+        </span>
+      ))}
+    </p>
+  );
+}
+
+export default function Journey() {
+  const [view] = useState(createView);
+  const journey = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLSpanElement>(null);
+  const barLabel = useRef<HTMLSpanElement>(null);
+
+  const wide = useMedia("(min-width: 1024px)");
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  // Panels are plain visible text until the page is running.
+  const started = useMedia("all");
+  const [ready, setReady] = useState<readonly boolean[]>([false, false, false, false]);
+  // The graphics card can drop our 3D at any time. We then start it afresh.
+  const [attempt, setAttempt] = useState(0);
+  const [lost, setLost] = useState(false);
+  const [bent, setBent] = useState(false);
+  const [heavy, setHeavy] = useState(false);
+  const [play, setPlay] = useState(0);
+  const [step, setStep] = useState(0);
+
+  useEffect(() => view.setReduced(reduced), [view, reduced]);
+  const { active, near, goTo } = useJourneyScroll(view, journey, stage);
+  useTurning(view, stage);
+
+  useEffect(() => view.resetTurn(), [view, active]);
+
+  const onReady = useCallback(
+    (level: number) => setReady((before) => before.map((was, i) => was || i === level)),
+    [],
+  );
+
+  // Runs on every frame, so it writes to the page directly.
+  const drawScale = useCallback(({ label, pixels }: { label: string; pixels: number }) => {
+    if (barLabel.current) barLabel.current.textContent = label;
+    if (bar.current) bar.current.style.width = `${pixels}px`;
+  }, []);
+
+  const onLost = useCallback(() => setLost(true), []);
+  const restart = useCallback(() => {
+    setLost(false);
+    setReady([false, false, false, false]);
+    setAttempt((before) => before + 1);
+  }, []);
+
+  const facts = [
+    <SampleFacts key="sample" />,
+    <CrystalFacts key="crystal" bent={bent} setBent={setBent} />,
+    <AtomFacts key="atom" onReplay={() => setPlay(play + 1)} />,
+    <NucleusFacts key="nucleus" heavy={heavy} setHeavy={setHeavy} />,
+  ];
+
+  return (
+    <div ref={journey} className="relative">
+      <div
+        ref={stage}
+        className="sticky top-0 z-10 h-[52svh] cursor-grab touch-pan-y overflow-hidden bg-[#17110f] bg-[radial-gradient(circle_at_50%_48%,#4a3127,#17110f_70%)] select-none active:cursor-grabbing lg:z-0 lg:-mb-[100dvh] lg:h-dvh lg:bg-[radial-gradient(circle_at_30%_48%,#4a3127,#17110f_52%)]"
+      >
+        <div role="img" aria-label={DESCRIPTIONS[active]} className="absolute inset-x-0 top-2 bottom-[6.5rem] lg:inset-0">
+          <StageBoundary key={attempt} onRetry={restart}>
+            <Stage
+              view={view} wide={wide} near={near} bent={bent} play={play} heavy={heavy}
+              onScale={drawScale} onReady={onReady} onStep={setStep}
+              onLost={onLost} onRestored={restart}
+            />
+            {lost ? <StoppedMessage onRetry={restart} /> : !ready[active] && <Message>Loading 3D…</Message>}
+          </StageBoundary>
+        </div>
+        {/* Without motion, each level fades in from the background instead. */}
+        {reduced ? (
+          <div key={active} aria-hidden className="journey-fade pointer-events-none absolute inset-0 bg-[#17110f]" />
+        ) : (
+          <div aria-hidden className="journey-veil pointer-events-none absolute inset-0" />
+        )}
+
+        <h1 className={`${TITLE} pointer-events-none absolute top-3 left-4 text-2xl tracking-tight lg:top-7 lg:left-8 lg:text-5xl`}>
+          Copper
+        </h1>
+
+        <div className={`pointer-events-none absolute top-11 left-4 transition-opacity duration-500 lg:top-24 lg:left-8 ${active === 2 ? "opacity-100" : "opacity-0"}`}>
+          <TypedConfiguration step={step} />
+        </div>
+
+        <nav aria-label="Levels" className="absolute top-4 right-4 lg:top-1/2 lg:right-auto lg:left-8 lg:-translate-y-1/2">
+          <ol className="relative flex gap-5 lg:flex-col lg:gap-9">
+            <li aria-hidden className="absolute top-1/2 right-1.5 left-1.5 h-px bg-[#f3ebe5]/25 lg:top-3 lg:right-auto lg:bottom-3 lg:left-[5.5px] lg:h-auto lg:w-px">
+              <span className="journey-rail block size-full origin-top-left bg-[#d98a5b]" />
+            </li>
+            {LEVELS.map((level, i) => (
+              <li key={level.id} className="relative">
+                <button
+                  type="button"
+                  aria-current={i === active ? "step" : undefined}
+                  onClick={() => goTo(i)}
+                  className="group flex items-center gap-3 rounded-full text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f6c9a4]"
+                >
+                  <span className="relative size-3 rounded-full border border-[#d98a5b] bg-[#17110f] transition-colors duration-300 before:absolute before:-inset-3 group-aria-[current=step]:bg-[#f6c9a4] lg:before:hidden" />
+                  <span className="sr-only text-[#cbbcb2] group-hover:text-[#f3ebe5] group-aria-[current=step]:text-[#f3ebe5] lg:not-sr-only">
+                    {level.name}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
+
+        <div className="absolute inset-x-4 bottom-2 h-24 text-xs leading-snug text-[#cbbcb2] lg:right-auto lg:flex lg:h-auto lg:items-end lg:justify-between lg:gap-4 lg:bottom-6 lg:left-8 lg:w-[50vw]">
+          <div className="max-w-md">
+            <p className={`${MONO} mb-1 flex h-9 items-center gap-2 text-sm text-[#f3ebe5] lg:h-auto`}>
+              <span ref={bar} className="block h-2 w-24 border-x border-b border-[#f3ebe5]" />
+              <span ref={barLabel} />
+            </p>
+            <p>{HONEST_LABELS[active]}</p>
+            <p>Levels are not drawn to the same scale.</p>
+          </div>
+          <div className="absolute top-0 right-0 flex shrink-0 gap-2 lg:static">
+            {([["Zoom out", "−", 1 / 1.25], ["Zoom in", "+", 1.25]] as const).map(([label, sign, factor]) => (
+              <button
+                key={label}
+                type="button"
+                aria-label={label}
+                onClick={() => view.zoomBy(factor)}
+                className={`${MONO} size-9 rounded-full border border-[#f3ebe5]/30 bg-[#17110f]/50 text-lg text-[#f3ebe5] hover:border-[#f6c9a4] focus-visible:outline-2 focus-visible:outline-[#f6c9a4]`}
+              >
+                {sign}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {LEVELS.map((level, i) => (
+        <section
+          key={level.id}
+          id={level.id}
+          data-level
+          aria-labelledby={`${level.id}-title`}
+          className="pointer-events-none relative lg:min-h-[170dvh]"
+        >
+          <div className="lg:sticky lg:top-0 lg:flex lg:min-h-dvh lg:items-center lg:justify-end lg:py-4 lg:pr-8">
+            <div
+              data-away={started && (wide ? i !== active : i > active && !near[i])}
+              className="journey-panel pointer-events-auto space-y-4 border-t border-[#f3ebe5]/12 bg-[#211815] px-4 pt-5 pb-14 text-[15px] leading-snug lg:w-[39vw] lg:max-w-[36rem] lg:rounded-2xl lg:border lg:bg-[#2a1f1b]/70 lg:p-6 lg:text-sm lg:backdrop-blur-xl lg:[@media(max-height:719px)]:space-y-2.5 lg:[@media(max-height:719px)]:px-5 lg:[@media(max-height:719px)]:py-3.5 lg:[@media(min-height:800px)]:text-[15px]"
+            >
+              <h2 id={`${level.id}-title`} className={`${TITLE} text-2xl tracking-tight lg:text-3xl`}>{HEADINGS[i]}</h2>
+              {facts[i]}
+            </div>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
