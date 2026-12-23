@@ -5,7 +5,7 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, MathUt
 import { useFrame, useThree } from "@react-three/fiber";
 import { EFFECTIVE_CHARGE } from "../copperFacts";
 import { JOURNEY } from "../copperSettings";
-import { BOHR, type View } from "./view";
+import { BOHR, placeOf, type Layout, type View } from "./view";
 
 // Each dot is one place an electron might be found. Dots are spread using a
 // simple textbook model (Slater-type orbitals) and the published pull on each
@@ -121,11 +121,13 @@ function buildMaterial() {
 
 export default function AtomLevel({
   view,
+  layout,
   play,
   onStep,
   onReady,
 }: {
   view: View;
+  layout: Layout;
   /** Goes up by one each time the viewer asks to see it again. */
   play: number;
   onStep: (step: number) => void;
@@ -170,7 +172,7 @@ export default function AtomLevel({
     u.uOpacity.value = 1 - MathUtils.smoothstep(depth, 2.45, 2.95);
     u.uPixels.value = dpr;
     // Dots overlap more on a small screen, so draw them fainter.
-    u.uCrowding.value = Math.min(1.2, (size.height / 780) ** 1.5);
+    u.uCrowding.value = Math.min(1.2, ((layout === "phone" ? placeOf(view, layout, size.width, size.height).size : size.height) / 780) ** 1.5);
 
     // Start close to the center and pull back as bigger subshells appear.
     const shell = Math.min(LAST_STEP - 1, Math.floor(steps));

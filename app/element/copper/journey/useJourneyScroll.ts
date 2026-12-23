@@ -1,9 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { levelInAddress, putLevelInAddress } from "./address";
 import { LEVELS, type View } from "./view";
 
 const LAST = LEVELS.length - 1;
+
+/** Matches Tailwind's max-md, used for the phone layout. */
+export const PHONE = "(width < 48rem)";
 
 type Box = RefObject<HTMLDivElement | null>;
 
@@ -18,14 +22,67 @@ function measure(journey: Box, stage: Box) {
   });
 }
 
-/** Turns page scrolling into a depth from 0 (sample) to 3 (nucleus), and back. */
-export function useJourneyScroll(view: View, journey: Box, stage: Box) {
+/** For the level dots and the glow between levels. Set only on those: on the whole
+ *  journey, every fact would have to be restyled on each frame. */
+function showDepth(journey: Box, depth: number) {
+  for (const element of journey.current?.querySelectorAll<HTMLElement>(".journey-rail, .journey-veil") ?? [])
+    element.style.setProperty("--depth", String(depth));
+}
+
+/** Where to stop inside a level. On laptops, slightly in, so a small nudge doesn't leave it. */
+function insideOf(start: number, end: number, stage: Box) {
+  return start + (stage.current!.offsetHeight >= window.innerHeight ? Math.min(60, (end - start) / 4) : 1);
+}
+
+/**
+ * Turns page scrolling into a depth from 0 (sample) to 3 (nucleus), and back.
+ * On phones the page doesn't scroll, and goTo() moves between levels directly.
+ */
+export function useJourneyScroll(view: View, journey: Box, stage: Box, phone: boolean) {
   const [active, setActive] = useState(0);
   // Levels load once you are on your way to them.
   const [near, setNear] = useState<readonly boolean[]>([false, false, false, false]);
   const flight = useRef(0);
+  /** True once people scroll down past the last level. */
+  const [below, setBelow] = useState(false);
+  /** Goes up each time the page is opened. Opening it doesn't change the address, only moving does. */
+  const [arrivals, setArrivals] = useState(0);
+
+  /** Phones only. */
+  const arrive = useCallback((level: number) => {
+    setActive(level);
+    setNear((before) => before.map((seen, i) => seen || i === level));
+  }, []);
+  useEffect(() => {
+    if (!phone) return;
+    const stop = view.watchDepth((depth) => showDepth(journey, depth));
+    function begin() {
+      const level = levelInAddress() ?? 0;
+      view.jumpTo(level);
+      arrive(level);
+      setArrivals((before) => before + 1);
+    }
+    begin();
+    return stop;
+  }, [phone, view, journey, arrive]);
+  // Get the next level ready while people read this one.
+  useEffect(() => {
+    if (!phone) return;
+    const timer = setTimeout(() => setNear((before) => before.map((seen, i) => seen || Math.abs(i - active) === 1)), 1500);
+    return () => clearTimeout(timer);
+  }, [phone, active]);
+
+  // Keep the address in step with the level.
+  const last = useRef({ place: "", arrivals: 0 });
+  useEffect(() => {
+    const place = below ? "below" : String(active);
+    const moved = place !== last.current.place && arrivals > 0 && arrivals === last.current.arrivals;
+    last.current = { place, arrivals };
+    if (moved && journey.current) putLevelInAddress(below ? null : active);
+  }, [active, below, arrivals, journey]);
 
   useEffect(() => {
+    if (window.matchMedia(PHONE).matches) return;
     function update() {
       // Going to another page scrolls once more after this one is gone.
       if (!journey.current) return;
@@ -39,17 +96,27 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
       }
       depth = Math.min(LAST, depth);
       view.setDepth(depth);
-      // Set only where it is used. On the whole journey, every fact would have
-      // to be restyled on each frame.
-      for (const element of journey.current.querySelectorAll<HTMLElement>(".journey-rail, .journey-veil"))
-        element.style.setProperty("--depth", String(depth));
+      showDepth(journey, depth);
       setActive(Math.round(depth));
+      setBelow(journey.current.getBoundingClientRect().bottom < window.innerHeight * 0.4);
       setNear((before) => {
         const after = before.map((seen, i) => seen || (depth > i - 0.95 && depth < i + 1));
         return after.some((seen, i) => seen !== before[i]) ? after : before;
       });
     }
-    update();
+    function begin() {
+      // Links to a level open right there, without flying through the others.
+      const level = window.location.hash ? null : levelInAddress();
+      if (level !== null) {
+        const { start, end } = measure(journey, stage)[level];
+        const y = window.scrollY;
+        if (y < start || y > end || level === 0) window.scrollTo({ top: level === 0 ? 0 : insideOf(start, end, stage), behavior: "instant" });
+        view.jumpTo(level);
+      }
+      update();
+      setArrivals((before) => before + 1);
+    }
+    begin();
     window.addEventListener("scroll", update, { passive: true });
     const resize = new ResizeObserver(update);
     resize.observe(journey.current!);
@@ -57,7 +124,7 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
       window.removeEventListener("scroll", update);
       resize.disconnect();
     };
-  }, [view, journey, stage]);
+  }, [view, journey, stage, phone]);
 
   const scrollTo = useCallback((to: number) => {
     cancelAnimationFrame(flight.current);
@@ -76,11 +143,14 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
   }, [view]);
 
   const goTo = useCallback((level: number) => {
+    if (phone) {
+      view.setDepth(level);
+      if (view.isReduced()) showDepth(journey, level);
+      return arrive(level);
+    }
     const { start, end } = measure(journey, stage)[level];
-    // On laptops, stop slightly inside the level, so a small nudge doesn't leave it.
-    const inside = stage.current!.offsetHeight >= window.innerHeight ? Math.min(60, (end - start) / 4) : 1;
-    scrollTo(level === 0 ? 0 : start + inside);
-  }, [journey, stage, scrollTo]);
+    scrollTo(level === 0 ? 0 : insideOf(start, end, stage));
+  }, [phone, view, journey, stage, scrollTo, arrive]);
 
   // The viewer's own scrolling always wins over a flight.
   useEffect(() => {
@@ -100,7 +170,9 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
     let timer: ReturnType<typeof setTimeout>;
     function onKey(event: KeyboardEvent) {
       if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
-      const bottom = journey.current!.getBoundingClientRect().bottom;
+      if ((event.target as Element).closest?.("input")) return;
+      if (phone && /Up|Down/.test(event.key)) return; // these scroll the sheet
+      const bottom = phone ? window.innerHeight : journey.current!.getBoundingClientRect().bottom;
       // Leave the keys alone while reading the sections below. Pressing up at
       // their very top goes back to the nucleus.
       const justBelow = event.key === "ArrowUp" && bottom > -8;
@@ -134,7 +206,7 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
       clearTimeout(timer);
       window.removeEventListener("keydown", onKey);
     };
-  }, [view, journey, goTo, scrollTo]);
+  }, [view, journey, phone, goTo, scrollTo]);
 
   return { active, near, goTo };
 }

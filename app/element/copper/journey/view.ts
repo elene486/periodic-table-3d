@@ -39,6 +39,11 @@ export function createView() {
   let target = 0;
   let depth = 0;
   let atomScale = RESTING_ATOM_SCALE;
+  let wantedAge = 0;
+  const age = { value: 0 };
+  let onDepth: ((depth: number) => void) | undefined;
+  /** Pixels covered at the top and bottom of a phone's full-screen 3D. */
+  const covered = { top: 0, bottom: 0 };
   const goal = { yaw: 0, pitch: RESTING_PITCH, zoom: 1 };
   const now = { ...goal };
 
@@ -63,8 +68,34 @@ export function createView() {
       target = value;
       invalidate();
     },
+    /** Arrive at once, without travelling. */
+    jumpTo(level: number) {
+      target = depth = level;
+      onDepth?.(depth);
+      invalidate();
+    },
+    /** Tells the page about every small step of the way. */
+    watchDepth(watcher: (depth: number) => void) {
+      onDepth = watcher;
+      return () => {
+        onDepth = undefined;
+      };
+    },
     depth: () => depth,
     target: () => target,
+
+    /** How old the nugget looks, from 0 (new) to 1 (100 years outside). */
+    age: age as { readonly value: number },
+    setAge(value: number) {
+      wantedAge = value;
+      invalidate();
+    },
+
+    covered: covered as Readonly<typeof covered>,
+    setCovered(top: number, bottom: number) {
+      Object.assign(covered, { top, bottom });
+      invalidate();
+    },
 
     turn(yaw: number, pitch: number) {
       goal.yaw += yaw;
@@ -89,11 +120,14 @@ export function createView() {
         reduced || Math.abs(to - from) < 0.0004 ? to : MathUtils.damp(from, to, speed, dt);
       // Without motion, always rest on a level, never between two.
       const goalDepth = reduced ? Math.round(target) : target;
+      const before = depth;
       depth = ease(depth, goalDepth, 7);
+      if (depth !== before) onDepth?.(depth);
+      age.value = ease(age.value, wantedAge, 14);
       now.yaw = ease(now.yaw, goal.yaw, 9);
       now.pitch = ease(now.pitch, goal.pitch, 9);
       now.zoom = ease(now.zoom, goal.zoom, 9);
-      if (depth !== goalDepth || now.yaw !== goal.yaw || now.pitch !== goal.pitch || now.zoom !== goal.zoom) invalidate();
+      if (depth !== goalDepth || age.value !== wantedAge || now.yaw !== goal.yaw || now.pitch !== goal.pitch || now.zoom !== goal.zoom) invalidate();
       return now;
     },
 
@@ -108,6 +142,20 @@ export function createView() {
     metersPerUnit: (level: number) =>
       UNIT_METERS[level] / (Math.exp(3.2 * (depth - level)) * (level === 2 ? atomScale : 1)),
   };
+}
+
+/** How a screen shares its space. Phones keep the 3D between the top bar and the sheet. */
+export type Layout = "phone" | "tablet" | "wide";
+
+/** Where a level's 3D goes on this screen: its size and center, in pixels. */
+export function placeOf(view: View, layout: Layout, width: number, height: number) {
+  if (layout === "phone") {
+    const { top, bottom } = view.covered;
+    const free = Math.max(120, height - top - bottom);
+    return { size: Math.min(width, free), x: width / 2, y: top + free / 2 };
+  }
+  const wide = layout === "wide";
+  return { size: Math.min(height, width * (wide ? 0.54 : 1)), x: width * (wide ? 0.33 : 0.5), y: height / 2 };
 }
 
 export type View = ReturnType<typeof createView>;

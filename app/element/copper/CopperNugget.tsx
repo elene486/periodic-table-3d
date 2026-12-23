@@ -21,7 +21,7 @@ function loadMesh() {
   return mesh;
 }
 
-export default function CopperNugget({ onReady }: { onReady: () => void }) {
+export default function CopperNugget({ age, onReady }: { age: { value: number }; onReady: () => void }) {
   const { positions, normals, cavity, triangles } = use(loadMesh());
   const geometry = useMemo(() => {
     const geometry = new BufferGeometry();
@@ -32,7 +32,7 @@ export default function CopperNugget({ onReady }: { onReady: () => void }) {
     geometry.computeBoundingSphere();
     return geometry;
   }, [positions, normals, cavity, triangles]);
-  const material = useMemo(() => createCopperMaterial(), []);
+  const material = useMemo(() => createCopperMaterial(age), [age]);
 
   useEffect(
     () => () => {

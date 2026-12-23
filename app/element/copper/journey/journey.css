@@ -37,7 +37,7 @@ body:has(.journey-panel) {
   backdrop-filter: none;
   transition-delay: 0s, 0s, 500ms;
 }
-div:has(.journey-stopped) > section .journey-panel {
+div:has(> div .journey-stopped) section .journey-panel {
   backdrop-filter: none;
 }
 
@@ -61,7 +61,85 @@ div:has(.journey-stopped) > section .journey-panel {
   }
 }
 
+/* With very large text, the buttons over the 3D stop growing in time to leave
+   room for the picture. The same words are in the sheet, at full size. */
+@media (width < 48rem) {
+  .journey-controls :is(button, p) {
+    font-size: min(0.75rem, 3.7vw);
+  }
+  .journey-controls button {
+    padding: 5px min(0.75rem, 10px);
+  }
+  .journey-controls [role="group"] {
+    gap: 6px;
+  }
+}
+
+/* The bottom sheet on phones. --closed is how much of it shows while closed. */
+@media (width < 48rem) {
+  html:has(.journey-sheet) {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+  .journey-sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    height: 85dvh;
+    border-top: 1px solid rgb(243 235 229 / 0.14);
+    border-radius: 18px 18px 0 0;
+    background: #211815;
+    box-shadow: 0 -8px 30px rgb(0 0 0 / 0.35);
+    transform: translateY(calc(85dvh - var(--closed, 12rem)));
+    transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    will-change: transform;
+  }
+  .journey-sheet[data-open="true"] {
+    transform: none;
+  }
+  .journey-scroller {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: contain;
+    touch-action: none;
+  }
+  .journey-sheet[data-open="true"] .journey-scroller {
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+  /* Very large text: the closed facts scroll in the part that shows. */
+  .journey-sheet[data-open="false"][data-crowded="true"] .journey-scroller {
+    flex: none;
+    height: calc(var(--closed) - var(--grip));
+    overflow-y: auto;
+    touch-action: pan-y;
+  }
+}
+
+.age-slider {
+  height: 2.25rem;
+  accent-color: #d98a5b;
+  cursor: pointer;
+  touch-action: none;
+}
+@media (min-width: 1024px) and (max-height: 719px) {
+  .age-slider {
+    height: 1.4rem;
+  }
+}
+.age-slider:focus-visible {
+  outline: 2px solid #f6c9a4;
+  outline-offset: -4px;
+  border-radius: 6px;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .journey-sheet {
+    transition: none;
+  }
   .journey-panel[data-away="true"] {
     transform: none;
   }
