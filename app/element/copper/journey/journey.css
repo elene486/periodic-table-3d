@@ -1,0 +1,71 @@
+/* --depth runs from 0 (sample) to 3 (nucleus) and is set while scrolling. */
+
+/* Keep the edges dark when the page bounces at the top or bottom. */
+body:has(.journey-panel) {
+  background: #17110f;
+}
+
+.journey-rail {
+  transform: scaleX(calc(var(--depth, 0) / 3));
+}
+@media (min-width: 1024px) {
+  .journey-rail {
+    transform: scaleY(calc(var(--depth, 0) / 3));
+  }
+}
+
+/* A warm glow while the camera passes through solid metal, between the sample
+   and the crystal and between the crystal and the atom. */
+.journey-veil {
+  --from-half: max(calc(var(--depth, 0) - 0.5), calc(0.5 - var(--depth, 0)));
+  --from-one-and-half: max(calc(var(--depth, 0) - 1.5), calc(1.5 - var(--depth, 0)));
+  opacity: clamp(0, 1.9 - 7 * min(var(--from-half), var(--from-one-and-half)), 1);
+  background: radial-gradient(circle at 30% 48%, #8a4a2a, #3a2018 45%, #17110f 85%);
+}
+
+.journey-panel[data-away="true"] {
+  opacity: 0;
+  transform: translateY(28px);
+}
+/* Frosted glass is slow to draw, and very slow without a graphics card. Skip it
+   where it can't be seen: on hidden panels (after they fade out), and when there
+   is no 3D behind the glass. */
+.journey-panel {
+  transition: opacity 500ms ease, transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1), backdrop-filter 0s;
+}
+.journey-panel[data-away="true"] {
+  backdrop-filter: none;
+  transition-delay: 0s, 0s, 500ms;
+}
+div:has(.journey-stopped) > section .journey-panel {
+  backdrop-filter: none;
+}
+
+/* The mini periodic table lights up one square at a time. */
+.journey-lit {
+  animation: journey-lit 500ms ease backwards;
+}
+@keyframes journey-lit {
+  from {
+    background: rgb(243 235 229 / 0.1);
+  }
+}
+
+.journey-fade {
+  opacity: 0;
+  animation: journey-fade 600ms ease;
+}
+@keyframes journey-fade {
+  from {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journey-panel[data-away="true"] {
+    transform: none;
+  }
+  .journey-lit {
+    animation: none;
+  }
+}
