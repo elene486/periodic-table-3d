@@ -1,11 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import {
   ATOM, CLOUD, CONDUCTIVITY, CRYSTAL, DIAGRAMS, ISOTOPES, NUCLEUS, PROPERTIES, REAL_WORLD, VALUES, type ValueId,
 } from "../copperFacts";
 import { Bars, BUTTON, FactLine, Lines, MONO, More, Row, Section } from "../FactParts";
+import AgeIt from "../AgeIt";
 import MiniTable from "../MiniTable";
-import { Rich, SourcedValue } from "../SourcedValue";
+import { Rich, Sourced, SourcedValue } from "../SourcedValue";
 
 const QUICK_FACTS: { label: string; id: ValueId }[] = [
   { label: "Symbol", id: "symbol" },
@@ -18,7 +20,7 @@ const QUICK_FACTS: { label: string; id: ValueId }[] = [
   { label: "Category", id: "category" },
 ];
 
-export function SampleFacts() {
+export function SampleFacts({ age, setAge }: { age: number; setAge: (age: number) => void }) {
   return (
     <>
       <MiniTable />
@@ -34,8 +36,10 @@ export function SampleFacts() {
         <Row label="Melting point"><SourcedValue id="melting" count /><SourcedValue id="meltingC" count /></Row>
         <Row label="Density"><SourcedValue id="density" count /></Row>
       </div>
-      <Section title="Main uses"><Lines lines={REAL_WORLD.uses} /></Section>
-      <More label="boiling point, color">
+      {/* On phones the slider is in the closed sheet, where the nugget stays in view. */}
+      <div className="max-md:hidden"><AgeIt age={age} setAge={setAge} /></div>
+      <More label="uses, boiling point, color">
+        <Section title="Main uses"><Lines lines={REAL_WORLD.uses} /></Section>
         <Row label="Boiling point"><SourcedValue id="boiling" count /><SourcedValue id="boilingC" count /></Row>
         <Section title="Why is copper reddish?"><Lines lines={PROPERTIES.color} /></Section>
       </More>
@@ -149,3 +153,27 @@ export function NucleusFacts({ heavy, setHeavy }: { heavy: boolean; setHeavy: (h
     </>
   );
 }
+
+/** The 3 facts phones show while the sheet is closed. */
+export const KEY_FACTS: ReactNode[] = [
+  <>
+    <Row label="Atomic number"><SourcedValue id="atomicNumber" /></Row>
+    <Row label="Melting point"><SourcedValue id="meltingC" /></Row>
+    <Row label="Density"><SourcedValue id="density" /></Row>
+  </>,
+  <>
+    <Row label="Packing"><Sourced source={CRYSTAL.structure[0].source}>Face-centered cubic</Sourced></Row>
+    <Row label="Each atom touches"><span><SourcedValue id="neighbors" /> others</span></Row>
+    <Row label="Space filled"><SourcedValue id="spaceFilled" /></Row>
+  </>,
+  <>
+    <Row label="Electrons"><SourcedValue id="electrons" /></Row>
+    <Row label="Short configuration"><SourcedValue id="configShort" /></Row>
+    <Row label="Outer electrons"><Sourced source={DIAGRAMS.lewis.source} note={DIAGRAMS.lewis.note} className={MONO}>1</Sourced></Row>
+  </>,
+  <>
+    <Row label="Protons"><SourcedValue id="protons" /></Row>
+    <Row label="Neutrons"><span><SourcedValue id="neutrons63" /> or <SourcedValue id="neutrons65" /></span></Row>
+    <Row label="Copper-63"><span><SourcedValue id="abundance63" /> of atoms</span></Row>
+  </>,
+].map((facts, i) => <div key={i} className="space-y-1.5">{facts}</div>);

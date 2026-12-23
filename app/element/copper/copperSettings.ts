@@ -9,7 +9,7 @@
 
 type Color = readonly [number, number, number];
 
-/** Green patina spots. Set to true to bring them back. */
+/** Green patina spots on the nugget as it first appears. The "Age it" slider makes its own. */
 export const SHOW_PATINA = false;
 
 export const COLORS = {
@@ -72,7 +72,7 @@ export const CREASES = {
   shadowFull: 0.75,
 };
 
-/** Only used when SHOW_PATINA is true. */
+/** Used when SHOW_PATINA is true, and by the "Age it" slider. */
 export const PATINA = {
   dark: [0.09, 0.13, 0.1] as Color,
   light: [0.36, 0.44, 0.33] as Color,
@@ -87,6 +87,35 @@ export const PATINA = {
   /** How much patina prefers creases, and how much it gathers in certain areas. */
   creaseBoost: 0.24,
   clustering: 0.95,
+};
+
+/**
+ * The "Age it" slider. 0 is new and changes nothing. 1 is 100 years outside.
+ * Each pair is where on the slider a change starts and where it is complete.
+ */
+export const AGE = {
+  brownAt: [0.02, 0.32],
+  darkAt: [0.34, 0.64],
+  greenAt: [0.64, 1],
+  /** Colours of the red-brown and the nearly black oxide, and how much they cover (0-1). */
+  brown: [0.23, 0.075, 0.035] as Color,
+  brownCover: 0.86,
+  dark: [0.034, 0.021, 0.016] as Color,
+  darkCover: 0.9,
+  /** Old patina is greener than the small spots above. */
+  greenDark: [0.035, 0.1, 0.075] as Color,
+  greenLight: [0.2, 0.42, 0.32] as Color,
+  /** Patina level where green begins, when it first shows and at 100 years. Lower = more green. */
+  greenFirst: 1.08,
+  greenStart: 0.3,
+  greenSoftness: 0.24,
+  /** How dull the oxides are, and how much metal shine is left under them. */
+  brownRoughness: 0.56,
+  darkRoughness: 0.74,
+  brownMetal: 0.7,
+  darkMetal: 0.3,
+  /** How unevenly the surface ages. */
+  uneven: 0.3,
 };
 
 // --- The journey (crystal, atom and nucleus). Also chosen by eye. ---

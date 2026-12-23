@@ -15,7 +15,7 @@ export default function SampleLevel({ view, onReady }: { view: View; onReady: (l
   });
   return (
     <group ref={group}>
-      <CopperNugget onReady={nuggetReady} />
+      <CopperNugget age={view.age} onReady={nuggetReady} />
     </group>
   );
 }

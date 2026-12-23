@@ -7,15 +7,6 @@ import { BUTTON, EquationLine, FactLine, Lines, MONO, More, Section, TITLE } fro
 import FlameTest from "./FlameTest";
 import { Rich, Sourced } from "./SourcedValue";
 
-function Chapter({ id, title, columns = "grid gap-x-14 gap-y-9 md:grid-cols-2", children }: { id: string; title: string; columns?: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="mx-auto max-w-6xl px-4 py-12 lg:px-8 lg:py-20">
-      <h2 id={id} className={`${TITLE} mb-6 text-3xl tracking-tight lg:text-4xl`}>{title}</h2>
-      <div className={columns}>{children}</div>
-    </section>
-  );
-}
-
 // The colors copper passes through as it ages, in order. Chosen by eye.
 const AGING = ["#a04a30", "#2b211e", "#5fa08c", "#73c7b5"];
 
@@ -84,49 +75,83 @@ function QuestionList({ from, to }: { from: number; to?: number }) {
   );
 }
 
+/** The sections after the journey. Phones open them one at a time inside the sheet. */
+export const CHAPTERS: { id: string; title: string; columns: string; content: ReactNode }[] = [
+  {
+    id: "flame",
+    title: "Flame test",
+    columns: "",
+    content: (
+      <>
+      <FlameTest />
+      </>
+    ),
+  },
+  {
+    id: "reactions",
+    title: "Reactions",
+    columns: "grid gap-x-14 gap-y-9 md:grid-cols-2",
+    content: (
+      <>
+      <Section title="Air, water and acids">
+        {REACTIONS.air.map((item) => <EquationLine key={item.equation} item={item} />)}
+        <FactLine line={REACTIONS.water} />
+        <FactLine line={REACTIONS.weakAcids} />
+        <More label="acids that do react">
+          <div className="space-y-1.5">{REACTIONS.acids.map((item) => <EquationLine key={item.equation} item={item} />)}</div>
+        </More>
+      </Section>
+      <Section title="Why it turns green">
+        <AgingSteps from={0} to={3} />
+        <More label="old roofs and patina">
+          <AgingSteps from={3} />
+          <div className="space-y-1.5"><Lines lines={REACTIONS.patina} /></div>
+        </More>
+      </Section>
+      </>
+    ),
+  },
+  {
+    id: "world",
+    title: "In the world",
+    columns: "grid gap-x-14 gap-y-9 md:grid-cols-2 lg:grid-cols-3",
+    content: (
+      <>
+      <Section title="Where it's found"><Lines lines={REAL_WORLD.found} /></Section>
+      <Section title="History"><Lines lines={REAL_WORLD.history} /></Section>
+      <Section title="Safety"><Lines lines={REAL_WORLD.safety} /></Section>
+      </>
+    ),
+  },
+  {
+    id: "homework",
+    title: "Homework help",
+    columns: "grid gap-x-14 gap-y-9 md:grid-cols-2",
+    content: (
+      <>
+      <Section title="5 common mistakes">
+        <MistakeList mistakes={MISTAKES.slice(0, 3)} />
+        <div className="pt-2"><More label="2 more mistakes"><MistakeList mistakes={MISTAKES.slice(3)} /></More></div>
+      </Section>
+      <Section title="5 practice questions">
+        <QuestionList from={0} to={3} />
+        <div className="pt-2"><More label="2 more questions"><QuestionList from={3} /></More></div>
+      </Section>
+      </>
+    ),
+  },
+];
+
 export default function MoreCopper() {
   return (
-    <div className="relative border-t border-[#f3ebe5]/12 bg-[#17110f] text-[15px] leading-normal">
-      <Chapter id="flame" title="Flame test" columns="">
-        <FlameTest />
-      </Chapter>
-
-      <Chapter id="reactions" title="Reactions">
-        <Section title="Air, water and acids">
-          {REACTIONS.air.map((item) => <EquationLine key={item.equation} item={item} />)}
-          <FactLine line={REACTIONS.water} />
-          <FactLine line={REACTIONS.weakAcids} />
-          <More label="acids that do react">
-            <div className="space-y-1.5">{REACTIONS.acids.map((item) => <EquationLine key={item.equation} item={item} />)}</div>
-          </More>
-        </Section>
-        <Section title="Why it turns green">
-          <AgingSteps from={0} to={3} />
-          <More label="old roofs and patina">
-            <AgingSteps from={3} />
-            <div className="space-y-1.5"><Lines lines={REACTIONS.patina} /></div>
-          </More>
-        </Section>
-      </Chapter>
-
-      <Chapter id="world" title="In the world" columns="grid gap-x-14 gap-y-9 md:grid-cols-2 lg:grid-cols-3">
-        <Section title="Where it's found"><Lines lines={REAL_WORLD.found} /></Section>
-        <Section title="History"><Lines lines={REAL_WORLD.history} /></Section>
-        <Section title="Safety"><Lines lines={REAL_WORLD.safety} /></Section>
-      </Chapter>
-
-      <Chapter id="homework" title="Homework help">
-        <Section title="5 common mistakes">
-          <MistakeList mistakes={MISTAKES.slice(0, 3)} />
-          <div className="pt-2"><More label="2 more mistakes"><MistakeList mistakes={MISTAKES.slice(3)} /></More></div>
-        </Section>
-        <Section title="5 practice questions">
-          <QuestionList from={0} to={3} />
-          <div className="pt-2"><More label="2 more questions"><QuestionList from={3} /></More></div>
-        </Section>
-      </Chapter>
-
-      <p className="mx-auto max-w-6xl px-4 lg:px-8 pb-20"><Link href="/" className={`${BUTTON} inline-block`}><span aria-hidden>← </span>Back to the periodic table</Link></p>
+    <div className="relative border-t border-[#f3ebe5]/12 bg-[#17110f] text-[15px] leading-normal max-md:hidden">
+      {CHAPTERS.map(({ id, title, columns, content }) => (
+        <section key={id} aria-labelledby={id} className="mx-auto max-w-6xl px-4 py-12 lg:px-8 lg:py-20">
+          <h2 id={id} className={`${TITLE} mb-6 text-3xl tracking-tight lg:text-4xl`}>{title}</h2>
+          <div className={columns}>{content}</div>
+        </section>
+      ))}
+      <p className="mx-auto max-w-6xl px-4 pb-20 lg:px-8"><Link href="/" className={`${BUTTON} inline-block`}><span aria-hidden>← </span>Back to the periodic table</Link></p>
     </div>
   );
 }

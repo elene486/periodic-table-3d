@@ -5,7 +5,7 @@ import type { DirectionalLight, PerspectiveCamera } from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
 import ConnectionWatch from "./ConnectionWatch";
-import { FIELD_OF_VIEW, scaleBar, type View } from "./view";
+import { FIELD_OF_VIEW, placeOf, scaleBar, type Layout, type View } from "./view";
 
 // Each level's 3D code is a separate download, fetched when you get close.
 const SampleLevel = lazy(() => import("./SampleLevel"));
@@ -33,7 +33,7 @@ function useSharpness() {
 }
 
 /** Moves the camera, the lights that follow it, and the scale bar. */
-function Rig({ view, wide, onScale }: { view: View; wide: boolean; onScale: OnScale }) {
+function Rig({ view, layout, onScale }: { view: View; layout: Layout; onScale: OnScale }) {
   const light = useRef<DirectionalLight>(null);
   const invalidate = useThree((state) => state.invalidate);
 
@@ -41,13 +41,12 @@ function Rig({ view, wide, onScale }: { view: View; wide: boolean; onScale: OnSc
 
   useFrame(({ camera, scene, size }, delta) => {
     const { yaw, pitch, zoom } = view.step(delta);
-    // On laptops the facts cover the right side and the level names the left
-    // edge, so center the 3D in between.
-    const free = wide ? 0.54 : 1;
+    // The facts cover part of the screen, so center the 3D in the rest.
+    const place = placeOf(view, layout, size.width, size.height);
     (camera as PerspectiveCamera).setViewOffset(
-      size.width, size.height, wide ? size.width * 0.17 : 0, 0, size.width, size.height,
+      size.width, size.height, size.width / 2 - place.x, size.height / 2 - place.y, size.width, size.height,
     );
-    const distance = Math.max(5, (5 * size.height) / (size.width * free)) / zoom;
+    const distance = (5 * size.height) / place.size / zoom;
     camera.position.set(
       distance * Math.sin(-yaw) * Math.cos(pitch),
       distance * Math.sin(pitch),
@@ -62,7 +61,7 @@ function Rig({ view, wide, onScale }: { view: View; wide: boolean; onScale: OnSc
 
     const level = Math.min(3, Math.max(0, Math.round(view.depth())));
     const unitsPerPixel = (2 * distance * Math.tan((FIELD_OF_VIEW * Math.PI) / 360)) / size.height;
-    onScale(scaleBar(view.metersPerUnit(level) * unitsPerPixel, wide ? 130 : 90));
+    onScale(scaleBar(view.metersPerUnit(level) * unitsPerPixel, layout === "wide" ? 130 : 90));
   }, -1);
 
   return <directionalLight ref={light} intensity={1.5} />;
@@ -70,7 +69,7 @@ function Rig({ view, wide, onScale }: { view: View; wide: boolean; onScale: OnSc
 
 export default function Stage({
   view,
-  wide,
+  layout,
   near,
   bent,
   play,
@@ -81,7 +80,7 @@ export default function Stage({
   onLost,
 }: {
   view: View;
-  wide: boolean;
+  layout: Layout;
   /** Which levels we have been close to. */
   near: readonly boolean[];
   bent: boolean;
@@ -102,12 +101,12 @@ export default function Stage({
       style={{ pointerEvents: "none" }}
     >
       <ConnectionWatch onLost={onLost} />
-      <Rig view={view} wide={wide} onScale={onScale} />
+      <Rig view={view} layout={layout} onScale={onScale} />
       <Suspense fallback={null}>
         <Environment files="/hdri/studio.hdr" environmentIntensity={0.85} />
         <Suspense fallback={null}>{near[0] && <SampleLevel view={view} onReady={onReady} />}</Suspense>
         <Suspense fallback={null}>{near[1] && <CrystalLevel view={view} bent={bent} onReady={onReady} />}</Suspense>
-        <Suspense fallback={null}>{near[2] && <AtomLevel view={view} play={play} onStep={onStep} onReady={onReady} />}</Suspense>
+        <Suspense fallback={null}>{near[2] && <AtomLevel view={view} layout={layout} play={play} onStep={onStep} onReady={onReady} />}</Suspense>
         <Suspense fallback={null}>{near[3] && <NucleusLevel view={view} extraNeutrons={heavy} onReady={onReady} />}</Suspense>
       </Suspense>
     </Canvas>

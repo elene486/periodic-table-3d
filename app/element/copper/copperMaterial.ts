@@ -1,7 +1,7 @@
 import { MeshStandardMaterial } from "three";
 import * as settings from "./copperSettings";
 
-const { SHOW_PATINA, COLORS, METALNESS, ROUGHNESS, TARNISH, BUMPS, CREASES, PATINA } = settings;
+const { SHOW_PATINA, COLORS, METALNESS, ROUGHNESS, TARNISH, BUMPS, CREASES, PATINA, AGE } = settings;
 
 // Three's standard metal material, with the copper colour, tarnish, green
 // patina and fine hammered texture painted by code. Working per pixel keeps
@@ -16,6 +16,7 @@ const HELPERS = /* glsl */ `
 varying vec3 vNuggetPosition;
 varying float vCavity;
 uniform mat3 normalMatrix;
+uniform float uAge;
 
 float nuggetHash(vec3 p) {
   p = fract(p * vec3(0.1031, 0.1030, 0.0973));
@@ -68,7 +69,22 @@ float patinaShape = nuggetFbm(nuggetP * ${num(PATINA.density)} + 40.0) + ${num(P
 float patinaArea = nuggetFbm(nuggetP * 1.5 + 71.0);
 float patinaLevel = patinaShape + ${num(PATINA.creaseBoost)} * crease + ${num(PATINA.clustering)} * (patinaArea - 0.5);
 float patina = smoothstep(${num(PATINA.start)}, ${num(PATINA.full)}, patinaLevel) * ${SHOW_PATINA ? "1.0" : "0.0"};
+
+// Aging: each oxide covers the one before. Some spots, and the creases, go first.
+float ageHere = uAge + ${num(AGE.uneven)} * (nuggetFbm(nuggetP * 2.1 + 17.0) - 0.5 + 0.25 * crease) * smoothstep(0.0, 0.12, uAge) * (1.0 - smoothstep(0.6, 1.0, uAge));
+float brownOxide = smoothstep(${num(AGE.brownAt[0])}, ${num(AGE.brownAt[1])}, ageHere) * step(0.0001, uAge);
+float darkOxide = smoothstep(${num(AGE.darkAt[0])}, ${num(AGE.darkAt[1])}, ageHere);
+float oxideShade = 0.7 + 0.6 * nuggetFbm(nuggetP * 9.0 + 23.0);
+copper = mix(copper, ${rgb(AGE.brown)} * oxideShade, brownOxide * ${num(AGE.brownCover)});
+copper = mix(copper, ${rgb(AGE.dark)} * oxideShade, darkOxide * ${num(AGE.darkCover)});
+// The green spreads out from the same spots and creases as the patina above.
+float green = smoothstep(${num(AGE.greenAt[0])}, ${num(AGE.greenAt[1])}, uAge);
+float greenStart = mix(${num(AGE.greenFirst)}, ${num(AGE.greenStart)}, green);
+float agedPatina = smoothstep(greenStart, greenStart + ${num(AGE.greenSoftness)}, patinaLevel) * step(0.0001, green);
 vec3 patinaColor = mix(${rgb(PATINA.dark)}, ${rgb(PATINA.light)}, nuggetFbm(nuggetP * 24.0 + 8.0) * 1.3 - 0.15);
+vec3 agedColor = mix(${rgb(AGE.greenDark)}, ${rgb(AGE.greenLight)}, clamp(nuggetFbm(nuggetP * 5.0 + 8.0) * 2.6 + nuggetFbm(nuggetP * 22.0 + 31.0) * 1.2 - 1.45 - 0.5 * crease, 0.0, 1.0));
+patinaColor = mix(patinaColor, agedColor, step(patina, agedPatina) * step(0.0001, uAge));
+patina = max(patina, agedPatina);
 
 diffuseColor.rgb = mix(copper, patinaColor, patina);
 `;
@@ -78,11 +94,13 @@ float roughnessFactor = mix(${num(ROUGHNESS.clean)}, ${num(ROUGHNESS.tarnished)}
 // Broad patches, from worn and polished (-1) to dull (+1).
 float roughPatch = smoothstep(0.32, 0.68, nuggetFbm(nuggetP * ${num(ROUGHNESS.patchDensity)} + 57.0)) * 2.0 - 1.0;
 roughnessFactor = clamp(roughnessFactor + ${num(ROUGHNESS.patches)} * roughPatch, ${num(ROUGHNESS.smoothest)}, 1.0);
+roughnessFactor = mix(roughnessFactor, ${num(AGE.brownRoughness)}, brownOxide);
+roughnessFactor = mix(roughnessFactor, ${num(AGE.darkRoughness)}, darkOxide);
 roughnessFactor = mix(roughnessFactor, ${num(PATINA.roughness)}, patina);
 `;
 
 const METALNESS_CODE = /* glsl */ `
-float metalnessFactor = metalness * (1.0 - patina);
+float metalnessFactor = metalness * mix(mix(1.0, ${num(AGE.brownMetal)}, brownOxide), ${num(AGE.darkMetal)}, darkOxide) * (1.0 - patina);
 `;
 
 const BUMPS_CODE = /* glsl */ `
@@ -108,9 +126,11 @@ reflectedLight.indirectDiffuse *= nuggetShade;
 reflectedLight.indirectSpecular *= nuggetShade;
 `;
 
-export function createCopperMaterial() {
+/** `age` goes from 0 (new) to 1 (100 years outside) and can change on every frame. */
+export function createCopperMaterial(age: { value: number }) {
   const material = new MeshStandardMaterial({ metalness: METALNESS });
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.uAge = age;
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
