@@ -41,6 +41,16 @@ div:has(.journey-stopped) > section .journey-panel {
   backdrop-filter: none;
 }
 
+/* The mini periodic table lights up one square at a time. */
+.journey-lit {
+  animation: journey-lit 500ms ease backwards;
+}
+@keyframes journey-lit {
+  from {
+    background: rgb(243 235 229 / 0.1);
+  }
+}
+
 .journey-fade {
   opacity: 0;
   animation: journey-fade 600ms ease;
@@ -54,5 +64,8 @@ div:has(.journey-stopped) > section .journey-panel {
 @media (prefers-reduced-motion: reduce) {
   .journey-panel[data-away="true"] {
     transform: none;
+  }
+  .journey-lit {
+    animation: none;
   }
 }

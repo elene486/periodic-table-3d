@@ -5,7 +5,7 @@
 //   **word**   bold                    [[melting]]   a value from VALUES
 //   `29`       number font
 //
-// All sources were read on 21 December 2026.
+// All sources were read on 21 and 22 December 2026.
 
 export type Source = { name: string; url: string };
 
@@ -40,6 +40,15 @@ export const SOURCES = {
   orbitalSizes: { name: "WebElements, copper atom sizes", url: "https://www.webelements.com/copper/atom_sizes.html" },
   nuclearCharge: { name: "WebElements, copper atom data", url: "https://www.webelements.com/copper/atoms.html" },
   nucleusSize: { name: "IAEA, Nuclear Charge Radii", url: "https://www-nds.iaea.org/radii" },
+  shells: { name: "WebElements, copper atoms", url: "https://www.webelements.com/copper/atoms.html" },
+  orbitalShapes: { name: "LibreTexts, 3D Representation of Orbitals", url: "https://chem.libretexts.org/Bookshelves/General_Chemistry/Map:_Chemistry_-_The_Central_Science_(Brown_et_al.)/06:_Electronic_Structure_of_Atoms/6.06:_3D_Representation_of_Orbitals" },
+  roundShells: { name: "University of Michigan, Chem 461", url: "https://public.websites.umich.edu/~chem461/Ex9.pdf" },
+  lewis: { name: "OpenStax Chemistry 2e, 7.3", url: "https://openstax.org/books/chemistry-2e/pages/7-3-lewis-symbols-and-structures" },
+  group11: { name: "LibreTexts, Copper, Silver and Gold", url: "https://chem.libretexts.org/Bookshelves/General_Chemistry/Map:_General_Chemistry_(Petrucci_et_al.)/23:_The_Transition_Elements/23.6:_Group_11:_Copper_Silver_and_Gold" },
+  positions: { name: "WebElements periodic table", url: "https://www.webelements.com/" },
+  flameColors: { name: "LibreTexts, Flame Colors", url: "https://chem.libretexts.org/Ancillary_Materials/Demos_Techniques_and_Experiments/Lecture_Demonstrations/Additional_Demos/Flame_Colors" },
+  flameBands: { name: "Journal of Pyrotechnics 18 (2003), Table 2", url: "https://www.jpyro.co.uk/wp-content/uploads/j18_1_fglk1.pdf" },
+  nistLines: { name: "NIST Atomic Spectra Database, Cu I", url: "https://physics.nist.gov/PhysRefData/ASD/lines_form.html" },
   nuggetPhotos: { name: "images-of-elements.com", url: "https://images-of-elements.com/copper.php" },
 } satisfies Record<string, Source>;
 
@@ -148,6 +157,66 @@ export const CRYSTAL = {
 export const CLOUD = {
   sizes: { term: "Subshell size:", text: "from [[radius3d]] for 3d to [[radius4s]] for 4s, the outer one.", source: "orbitalSizes" },
 } satisfies Record<string, Line>;
+
+/** Electrons in each shell, from the inside out. Source: shells. */
+export const SHELLS = [2, 8, 18, 1];
+
+export const DIAGRAMS = {
+  shells: { term: "Shells:", text: "`29` electrons in rings of `2`, `8`, `18` and `1`. The outer one is the easiest to lose.", source: "shells", note: "The last part is worked out from the configuration." },
+  boxes: { term: "Boxes:", text: "each box is one orbital. It holds up to `2` electrons with opposite spins, drawn as up and down arrows.", source: "configurations" },
+  order: { term: "Filling order:", text: "4s fills before 3d.", source: "configurations" },
+  lewis: { term: "Dots", text: "show the valence electrons. Copper has `1`, from 4s.", source: "lewis", note: "Counted from the configuration [Ar] 3d10 4s1." },
+  octet: { term: "No octet rule here:", text: "it describes main group atoms, which often bond to reach `8` valence electrons. Transition metals don't follow it.", source: "lewis" },
+  octetWhy: { term: "One reason:", text: "their d electrons can take part too. Copper loses one from 3d to make Cu^{2+}.", source: "configurations", note: "Worked out from the configuration of Cu2+, [Ar] 3d9." },
+} satisfies Record<string, Line>;
+
+export const ORBITALS = {
+  phase: { term: "The two colors", text: "are the two phases of the electron's wave. They are math signs, not electric charges.", source: "orbitalShapes" },
+  round: { term: "Full 3d is round:", text: "add all five d shapes and the bumps fill the gaps. That is copper's 3d.", source: "roundShells" },
+  s: { term: "s:", text: "`1` orbital, shaped like a ball.", source: "orbitalShapes" },
+  p: { term: "p:", text: "`3` orbitals. Each has two lobes along one axis.", source: "orbitalShapes" },
+  d: { term: "d:", text: "`5` orbitals. Four have four lobes. The fifth has two lobes and a ring.", source: "orbitalShapes" },
+} satisfies Record<string, Line>;
+
+export const GROUP: Line = {
+  term: "Group 11:", text: "copper, silver and gold conduct better than all other metals. Each has one outer s electron.", source: "group11",
+};
+
+/** One line in a spectrum: wavelength in nm, then strength compared with the others in its list. */
+export type Peak = [nm: number, strength: number];
+
+export const FLAME = {
+  colors: [
+    { name: "Copper metal", text: "Blue-green flame", source: "flameColors" },
+    { name: "Copper acetate", text: "Green flame", source: "flameColors" },
+  ] as { name: string; text: string; source: SourceId }[],
+  lines: [
+    { term: "Green light", text: "comes mostly from CuOH, a small molecule that forms in the flame.", source: "flameBands" },
+    { term: "Blue light", text: "comes from CuCl. It forms when there is chlorine, as in copper chloride.", source: "flameBands" },
+    { term: "Single copper atoms", text: "glow too, but only in thin, exact lines.", source: "nistLines" },
+  ] as Line[],
+  spectra: [
+    {
+      name: "CuOH in a flame", source: "flameBands", note: "Strength compared with the strongest CuOH peak, set to 100.",
+      peaks: [[505, 46], [512, 44], [524, 75], [533, 84], [546, 100], [605, 10]],
+    },
+    {
+      name: "CuCl in a flame", source: "flameBands", note: "Strength compared with the strongest CuCl peak, set to 100.",
+      peaks: [
+        [412, 6], [415, 12], [419, 12], [421, 22], [426, 27], [428, 35], [431, 61], [435, 41], [436, 100], [443, 46], [446, 82],
+        [449, 31], [452, 35], [460, 16], [465, 9], [469, 7], [476, 5], [479, 7], [482, 11], [485, 13], [489, 21], [496, 12],
+        [498, 17], [509, 6], [512, 6], [515, 3], [526, 4], [538, 5], [552, 4],
+      ],
+    },
+    {
+      name: "Single copper atoms", source: "nistLines", note: "The strongest lines from 400 to 700 nm, measured in air. Strength is NIST's rough scale, from lab light sources, not a flame.",
+      peaks: [
+        [402.2629, 1250], [406.2641, 2000], [458.697, 1300], [465.1124, 2000], [510.5541, 1500], [515.3235, 2000],
+        [521.8202, 2500], [529.2517, 1650], [570.024, 1500], [578.2132, 1500],
+      ],
+    },
+  ] as { name: string; source: SourceId; note: string; peaks: Peak[] }[],
+};
 
 export const NUCLEUS = {
   size: { term: "Tiny:", text: "its radius is [[nucleus63]]. The 4s cloud reaches about [[emptiness]] times farther.", source: "nucleusSize" },

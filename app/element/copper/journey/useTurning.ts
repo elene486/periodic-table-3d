@@ -15,7 +15,7 @@ export function useTurning(view: View, stage: RefObject<HTMLDivElement | null>) 
 
     function down(event: PointerEvent) {
       if (event.pointerType === "mouse" && event.button !== 0) return;
-      if ((event.target as Element).closest("a, button")) return;
+      if ((event.target as Element).closest("a, button, [data-still]")) return;
       fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
       element.setPointerCapture(event.pointerId);
     }

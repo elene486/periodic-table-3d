@@ -50,10 +50,11 @@ function Rig({ view, wide, onScale }: { view: View; wide: boolean; onScale: OnSc
 
   useFrame(({ camera, scene, size }, delta) => {
     const { yaw, pitch, zoom } = view.step(delta);
-    // On laptops the facts cover the right side, so center the 3D in the rest.
-    const free = wide ? 0.58 : 1;
+    // On laptops the facts cover the right side and the level names the left
+    // edge, so center the 3D in between.
+    const free = wide ? 0.54 : 1;
     (camera as PerspectiveCamera).setViewOffset(
-      size.width, size.height, wide ? size.width * 0.2 : 0, 0, size.width, size.height,
+      size.width, size.height, wide ? size.width * 0.17 : 0, 0, size.width, size.height,
     );
     const distance = Math.max(5, (5 * size.height) / (size.width * free)) / zoom;
     camera.position.set(

@@ -1,19 +1,20 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import {
-  Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SOURCES, VALUES } from "../copperFacts";
 import { BUTTON, MONO, TITLE } from "../FactParts";
 import { Rich } from "../SourcedValue";
 import { AtomFacts, CrystalFacts, NucleusFacts, SampleFacts } from "./LevelFacts";
+import OrbitalShapes from "./OrbitalShapes";
+import StageBoundary from "./StageBoundary";
 import { useJourneyScroll } from "./useJourneyScroll";
 import { useTurning } from "./useTurning";
 import { createView, LEVELS } from "./view";
 
 // The 3D code needs the browser's graphics card, so it never runs on the server.
 const Stage = dynamic(() => import("./Stage"), { ssr: false });
+const AtomDiagrams = dynamic(() => import("./AtomDiagrams"), { ssr: false });
 
 function useMedia(query: string) {
   return useSyncExternalStore(
@@ -75,20 +76,6 @@ function StoppedMessage({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** Keeps the page working when 3D can't start. */
-class StageBoundary extends Component<{ children: ReactNode; onFailed: () => void }, { failed: boolean }> {
-  state = { failed: false };
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  componentDidCatch() {
-    this.props.onFailed();
-  }
-  render() {
-    return this.state.failed ? null : this.props.children;
-  }
-}
-
 /** Asks the browser for a tiny test canvas, to see if 3D is possible again. */
 function canDraw() {
   const gl = document.createElement("canvas").getContext("webgl2");
@@ -121,6 +108,22 @@ function TypedConfiguration({ step }: { step: number }) {
   );
 }
 
+/** A sheet of facts. On laptops it stays beside the 3D while you scroll. */
+function Panel({ away, children }: { away: boolean; children: ReactNode }) {
+  return (
+    <div className="lg:min-h-[170dvh]">
+      <div className="lg:sticky lg:top-0 lg:flex lg:min-h-dvh lg:items-center lg:justify-end lg:py-4 lg:pr-8">
+        <div
+          data-away={away}
+          className="journey-panel pointer-events-auto space-y-4 border-t border-[#f3ebe5]/12 bg-[#211815] px-4 pt-5 pb-14 text-[15px] leading-snug lg:w-[39vw] lg:max-w-[36rem] lg:rounded-2xl lg:border lg:bg-[#2a1f1b]/70 lg:p-6 lg:text-sm lg:backdrop-blur-xl lg:[@media(max-height:719px)]:space-y-2.5 lg:[@media(max-height:719px)]:px-5 lg:[@media(max-height:719px)]:py-3.5 lg:[@media(min-height:800px)]:text-[15px] lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:[scrollbar-width:thin]"
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Journey() {
   const [view] = useState(createView);
   const journey = useRef<HTMLDivElement>(null);
@@ -140,6 +143,7 @@ export default function Journey() {
   const [heavy, setHeavy] = useState(false);
   const [play, setPlay] = useState(0);
   const [step, setStep] = useState(0);
+  const [flat, setFlat] = useState(false);
 
   useEffect(() => view.setReduced(reduced), [view, reduced]);
   const { active, near, goTo } = useJourneyScroll(view, journey, stage);
@@ -190,6 +194,8 @@ export default function Journey() {
     return () => clearTimeout(timer);
   }, [lost, restart]);
 
+  const away = (i: number) => started && (wide ? i !== active : i > active && !near[i]);
+  const diagrams = flat && active === 2;
   const facts = [
     <SampleFacts key="sample" />,
     <CrystalFacts key="crystal" bent={bent} setBent={setBent} />,
@@ -203,7 +209,12 @@ export default function Journey() {
         ref={stage}
         className="sticky top-0 z-10 h-[52svh] cursor-grab touch-pan-y overflow-hidden bg-[#17110f] bg-[radial-gradient(circle_at_50%_48%,#4a3127,#17110f_70%)] select-none active:cursor-grabbing lg:z-0 lg:-mb-[100dvh] lg:h-dvh lg:bg-[radial-gradient(circle_at_30%_48%,#4a3127,#17110f_52%)]"
       >
-        <div role="img" aria-label={DESCRIPTIONS[active]} className="absolute inset-x-0 top-2 bottom-[6.5rem] lg:inset-0">
+        <div
+          role="img"
+          aria-hidden={diagrams}
+          aria-label={DESCRIPTIONS[active]}
+          className={`absolute inset-x-0 top-2 bottom-[6.5rem] transition-opacity duration-500 lg:inset-0 ${diagrams ? "opacity-0" : ""}`}
+        >
           <StageBoundary key={attempt} onFailed={onLost}>
             <Stage
               view={view} wide={wide} near={near} bent={bent} play={play} heavy={heavy}
@@ -224,9 +235,30 @@ export default function Journey() {
           Copper
         </h1>
 
-        <div className={`pointer-events-none absolute top-11 left-4 transition-opacity duration-500 lg:top-24 lg:left-8 ${active === 2 ? "opacity-100" : "opacity-0"}`}>
+        <div className={`pointer-events-none absolute top-11 left-4 transition-opacity duration-500 lg:top-24 lg:left-8 ${active === 2 && !flat ? "opacity-100" : "opacity-0"}`}>
           <TypedConfiguration step={step} />
         </div>
+
+        {active === 2 && (
+          <div role="group" aria-label="How to show the atom" className={`absolute left-4 z-10 flex rounded-full border border-[#d98a5b]/60 bg-[#17110f]/80 p-0.5 text-xs lg:top-8 lg:right-[43vw] lg:left-auto lg:text-sm ${flat ? "top-11" : "top-[4.75rem]"}`}>
+            {["3D cloud", "2D diagrams"].map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={flat === (i === 1)}
+                onClick={() => setFlat(i === 1)}
+                className="rounded-full px-3 py-1.5 font-medium text-[#f6c9a4] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6c9a4] aria-pressed:bg-[#d98a5b] aria-pressed:text-[#17110f]"
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
+        {diagrams && (
+          <div className="absolute inset-x-4 top-[5.5rem] bottom-3 lg:top-28 lg:right-[43vw] lg:bottom-8 lg:left-36">
+            <AtomDiagrams replay={play} />
+          </div>
+        )}
 
         <nav aria-label="Levels" className="absolute top-4 right-4 lg:top-1/2 lg:right-auto lg:left-8 lg:-translate-y-1/2">
           <ol className="relative flex gap-5 lg:flex-col lg:gap-9">
@@ -239,10 +271,10 @@ export default function Journey() {
                   type="button"
                   aria-current={i === active ? "step" : undefined}
                   onClick={() => goTo(i)}
-                  className="group flex items-center gap-3 rounded-full text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f6c9a4]"
+                  className="group flex items-center gap-1.5 rounded-full text-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#f6c9a4]"
                 >
                   <span className="relative size-3 rounded-full border border-[#d98a5b] bg-[#17110f] transition-colors duration-300 before:absolute before:-inset-3 group-aria-[current=step]:bg-[#f6c9a4] lg:before:hidden" />
-                  <span className="sr-only text-[#cbbcb2] group-hover:text-[#f3ebe5] group-aria-[current=step]:text-[#f3ebe5] lg:not-sr-only">
+                  <span className="sr-only text-[#cbbcb2] group-hover:text-[#f3ebe5] group-aria-[current=step]:text-[#f3ebe5] lg:not-sr-only lg:rounded-full lg:bg-[#17110f]/80 lg:px-2.5 lg:py-1">
                     {level.name}
                   </span>
                 </button>
@@ -251,7 +283,7 @@ export default function Journey() {
           </ol>
         </nav>
 
-        <div className="absolute inset-x-4 bottom-2 h-24 text-xs leading-snug text-[#cbbcb2] lg:right-auto lg:flex lg:h-auto lg:items-end lg:justify-between lg:gap-4 lg:bottom-6 lg:left-8 lg:w-[50vw]">
+        <div className={`absolute inset-x-4 bottom-2 h-24 text-xs leading-snug text-[#cbbcb2] lg:right-auto lg:flex lg:h-auto lg:items-end lg:justify-between lg:gap-4 lg:bottom-6 lg:left-8 lg:w-[50vw] ${diagrams ? "invisible" : ""}`}>
           <div className="max-w-md">
             <p className={`${MONO} mb-1 flex h-9 items-center gap-2 text-sm text-[#f3ebe5] lg:h-auto`}>
               <span ref={bar} className="block h-2 w-24 border-x border-b border-[#f3ebe5]" />
@@ -282,17 +314,18 @@ export default function Journey() {
           id={level.id}
           data-level
           aria-labelledby={`${level.id}-title`}
-          className="pointer-events-none relative lg:min-h-[170dvh]"
+          className="pointer-events-none relative"
         >
-          <div className="lg:sticky lg:top-0 lg:flex lg:min-h-dvh lg:items-center lg:justify-end lg:py-4 lg:pr-8">
-            <div
-              data-away={started && (wide ? i !== active : i > active && !near[i])}
-              className="journey-panel pointer-events-auto space-y-4 border-t border-[#f3ebe5]/12 bg-[#211815] px-4 pt-5 pb-14 text-[15px] leading-snug lg:w-[39vw] lg:max-w-[36rem] lg:rounded-2xl lg:border lg:bg-[#2a1f1b]/70 lg:p-6 lg:text-sm lg:backdrop-blur-xl lg:[@media(max-height:719px)]:space-y-2.5 lg:[@media(max-height:719px)]:px-5 lg:[@media(max-height:719px)]:py-3.5 lg:[@media(min-height:800px)]:text-[15px]"
-            >
-              <h2 id={`${level.id}-title`} className={`${TITLE} text-2xl tracking-tight lg:text-3xl`}>{HEADINGS[i]}</h2>
-              {facts[i]}
-            </div>
-          </div>
+          <Panel away={away(i)}>
+            <h2 id={`${level.id}-title`} className={`${TITLE} text-2xl tracking-tight lg:text-3xl`}>{HEADINGS[i]}</h2>
+            {facts[i]}
+          </Panel>
+          {i === 2 && (
+            <Panel away={away(i)}>
+              <h3 className={`${TITLE} text-2xl tracking-tight lg:text-3xl`}>Orbital shapes</h3>
+              <OrbitalShapes still={reduced} />
+            </Panel>
+          )}
         </section>
       ))}
     </div>

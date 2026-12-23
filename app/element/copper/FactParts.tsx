@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { Bar, Equation, Line, SourceId } from "./copperFacts";
 import CountUp from "./CountUp";
 import { Rich, Sourced } from "./SourcedValue";
@@ -32,6 +32,20 @@ export function FactLine({ line }: { line: Line }) {
 
 export function Lines({ lines }: { lines: Line[] }) {
   return lines.map((line) => <FactLine key={line.term} line={line} />);
+}
+
+/** Extra details behind a button. They stay in the page, so search can find them. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return (
+    <>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)} className={BUTTON}>
+        {open ? "Less" : `More: ${label}`}
+      </button>
+      <div id={id} hidden={!open} className="space-y-4">{children}</div>
+    </>
+  );
 }
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {

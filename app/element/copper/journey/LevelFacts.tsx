@@ -1,9 +1,10 @@
 "use client";
 
 import {
-  ATOM, CLOUD, CONDUCTIVITY, CRYSTAL, ISOTOPES, NUCLEUS, PROPERTIES, REAL_WORLD, VALUES, type ValueId,
+  ATOM, CLOUD, CONDUCTIVITY, CRYSTAL, DIAGRAMS, ISOTOPES, NUCLEUS, PROPERTIES, REAL_WORLD, VALUES, type ValueId,
 } from "../copperFacts";
-import { Bars, BUTTON, FactLine, Lines, MONO, Row, Section } from "../FactParts";
+import { Bars, BUTTON, FactLine, Lines, MONO, More, Row, Section } from "../FactParts";
+import MiniTable from "../MiniTable";
 import { Rich, SourcedValue } from "../SourcedValue";
 
 const QUICK_FACTS: { label: string; id: ValueId }[] = [
@@ -20,7 +21,8 @@ const QUICK_FACTS: { label: string; id: ValueId }[] = [
 export function SampleFacts() {
   return (
     <>
-      <dl aria-label="Quick facts" className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-[1fr_1.1fr_1.2fr_1.7fr]">
+      <MiniTable />
+      <dl aria-label="Quick facts" className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-[0.8fr_1.35fr_1.2fr_1.7fr]">
         {QUICK_FACTS.map((fact) => (
           <div key={fact.id}>
             <dt className="text-xs text-[#cbbcb2]">{fact.label}</dt>
@@ -30,11 +32,13 @@ export function SampleFacts() {
       </dl>
       <div className="space-y-1.5">
         <Row label="Melting point"><SourcedValue id="melting" count /><SourcedValue id="meltingC" count /></Row>
-        <Row label="Boiling point"><SourcedValue id="boiling" count /><SourcedValue id="boilingC" count /></Row>
         <Row label="Density"><SourcedValue id="density" count /></Row>
       </div>
-      <Section title="Why is copper reddish?"><Lines lines={PROPERTIES.color} /></Section>
       <Section title="Main uses"><Lines lines={REAL_WORLD.uses} /></Section>
+      <More label="boiling point, color">
+        <Row label="Boiling point"><SourcedValue id="boiling" count /><SourcedValue id="boilingC" count /></Row>
+        <Section title="Why is copper reddish?"><Lines lines={PROPERTIES.color} /></Section>
+      </More>
     </>
   );
 }
@@ -43,12 +47,11 @@ export function CrystalFacts({ bent, setBent }: { bent: boolean; setBent: (bent:
   return (
     <>
       <Section title="How the atoms are packed"><Lines lines={CRYSTAL.structure} /></Section>
-      <Section title="Why it bends without breaking">
-        <Lines lines={CRYSTAL.bending} />
-        <button type="button" onClick={() => setBent(!bent)} className={`${BUTTON} mt-1`}>
-          {bent ? "Slide the layers back" : "Bend it"}
-        </button>
-      </Section>
+      <button type="button" onClick={() => setBent(!bent)} className={`${BUTTON} mr-2`}>
+        {bent ? "Slide the layers back" : "Bend it"}
+      </button>
+      <More label="bending, conductivity">
+      <Section title="Why it bends without breaking"><Lines lines={CRYSTAL.bending} /></Section>
       <Section title="How well it conducts">
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
           <Bars {...CONDUCTIVITY.electrical} />
@@ -56,6 +59,7 @@ export function CrystalFacts({ bent, setBent }: { bent: boolean; setBent: (bent:
         </div>
         <FactLine line={PROPERTIES.conductivity} />
       </Section>
+      </More>
     </>
   );
 }
@@ -64,12 +68,8 @@ export function AtomFacts({ onReplay }: { onReplay: () => void }) {
   return (
     <>
       <div className="space-y-1.5">
-        <Row label="Protons"><SourcedValue id="protons" count /></Row>
-        <Row label="Electrons"><SourcedValue id="electrons" count /></Row>
         <Row label="Full configuration"><SourcedValue id="configFull" /></Row>
         <Row label="Short form"><SourcedValue id="configShort" /></Row>
-        <FactLine line={ATOM.shorthand} />
-        <FactLine line={CLOUD.sizes} />
       </div>
       <Section title="Why copper is an exception">
         <p className="flex flex-wrap gap-x-6 gap-y-1">
@@ -77,9 +77,23 @@ export function AtomFacts({ onReplay }: { onReplay: () => void }) {
           <span>Real copper <span className={`${MONO} text-[#73c7b5]`}><Rich text={ATOM.actual} /></span></span>
         </p>
         <Lines lines={ATOM.exception} />
-        <button type="button" onClick={onReplay} className={`${BUTTON} mt-1`}>Fill the subshells again</button>
+        <button type="button" onClick={onReplay} className={`${BUTTON} mt-1`}>Play it again</button>
       </Section>
-      <Section title="Bonding"><Lines lines={ATOM.bonding} /></Section>
+      <More label="bonding, sizes">
+        <Section title="Bonding"><Lines lines={ATOM.bonding} /></Section>
+        <Section title="Counts and sizes">
+          <Row label="Protons"><SourcedValue id="protons" count /></Row>
+          <Row label="Electrons"><SourcedValue id="electrons" count /></Row>
+          <FactLine line={ATOM.shorthand} />
+          <FactLine line={CLOUD.sizes} />
+        </Section>
+      </More>
+      {/* Phones have no room for these beside the diagrams. */}
+      <div className="lg:hidden">
+        <More label="about the 2D diagrams">
+          <div className="space-y-1.5"><Lines lines={Object.values(DIAGRAMS)} /></div>
+        </More>
+      </div>
     </>
   );
 }
@@ -110,6 +124,10 @@ export function NucleusFacts({ heavy, setHeavy }: { heavy: boolean; setHeavy: (h
           ))}
         </div>
       </div>
+      <Section title="Stable isotopes">
+        <Lines lines={ISOTOPES.lines} />
+      </Section>
+      <More label="masses, sizes, average mass">
       <div className="space-y-1.5">
         {ISOTOPE_ROWS.map((isotope) => (
           <Row key={isotope.name} label={isotope.name}>
@@ -119,10 +137,7 @@ export function NucleusFacts({ heavy, setHeavy }: { heavy: boolean; setHeavy: (h
           </Row>
         ))}
       </div>
-      <Section title="Stable isotopes">
-        <Lines lines={ISOTOPES.lines} />
-        <FactLine line={NUCLEUS.size} />
-      </Section>
+      <FactLine line={NUCLEUS.size} />
       <Section title="From isotopes to atomic mass">
         <FactLine line={ISOTOPES.average} />
         <div className={`${MONO} border-l-2 border-[#d98a5b] pl-3 text-[0.93em]`}>
@@ -130,6 +145,7 @@ export function NucleusFacts({ heavy, setHeavy }: { heavy: boolean; setHeavy: (h
         </div>
         <FactLine line={ISOTOPES.noSingleAtom} />
       </Section>
+      </More>
     </>
   );
 }
