@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, MathUtils, SRGBColorSpace } from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { JOURNEY } from "../copperSettings";
+import ConnectionWatch from "./ConnectionWatch";
 import { ORBITAL_SHAPES, type Kind } from "./orbitals";
 
 const AROUND = 128;
@@ -127,10 +128,11 @@ function Turning({ turn, children }: { turn: { yaw: number; pitch: number }; chi
   return <group ref={group}>{children}</group>;
 }
 
-export default function OrbitalCanvas(props: { kind: Kind; index: number; all: boolean; still: boolean; turn: { yaw: number; pitch: number } }) {
-  const { turn, ...orbital } = props;
+export default function OrbitalCanvas(props: { kind: Kind; index: number; all: boolean; still: boolean; turn: { yaw: number; pitch: number }; onLost: () => void }) {
+  const { turn, onLost, ...orbital } = props;
   return (
     <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [0, 0, 4.7], fov: 35 }} style={{ pointerEvents: "none" }}>
+      <ConnectionWatch onLost={onLost} />
       <ambientLight intensity={1.1} />
       <directionalLight position={[-2, 4, 5]} intensity={2.6} />
       <Turning turn={turn}>

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useRef, useSyncExternalStore } from "react";
 import type { DirectionalLight, PerspectiveCamera } from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Environment } from "@react-three/drei";
+import ConnectionWatch from "./ConnectionWatch";
 import { FIELD_OF_VIEW, scaleBar, type View } from "./view";
 
 // Each level's 3D code is a separate download, fetched when you get close.
@@ -29,16 +30,6 @@ function useSharpness() {
       return Math.round(Math.min(window.devicePixelRatio, 2, Math.max(0.75, most)) * 20) / 20;
     },
   );
-}
-
-/** Tells the page when the graphics card drops our 3D. */
-function ConnectionWatch({ onLost }: { onLost: () => void }) {
-  const canvas = useThree((state) => state.gl.domElement);
-  useEffect(() => {
-    canvas.addEventListener("webglcontextlost", onLost);
-    return () => canvas.removeEventListener("webglcontextlost", onLost);
-  }, [canvas, onLost]);
-  return null;
 }
 
 /** Moves the camera, the lights that follow it, and the scale bar. */

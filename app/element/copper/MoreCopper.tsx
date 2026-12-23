@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { MISTAKES, QUESTIONS, REACTIONS, REAL_WORLD, type Mistake, type Question } from "./copperFacts";
-import { EquationLine, FactLine, Lines, MONO, More, Section, TITLE } from "./FactParts";
+import { BUTTON, EquationLine, FactLine, Lines, MONO, More, Section, TITLE } from "./FactParts";
 import FlameTest from "./FlameTest";
 import { Rich, Sourced } from "./SourcedValue";
 
@@ -124,6 +125,8 @@ export default function MoreCopper() {
           <div className="pt-2"><More label="2 more questions"><QuestionList from={3} /></More></div>
         </Section>
       </Chapter>
+
+      <p className="mx-auto max-w-6xl px-4 lg:px-8 pb-20"><Link href="/" className={`${BUTTON} inline-block`}><span aria-hidden>← </span>Back to the periodic table</Link></p>
     </div>
   );
 }

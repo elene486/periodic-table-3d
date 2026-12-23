@@ -5,13 +5,12 @@ import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, MathUt
 import { useFrame, useThree } from "@react-three/fiber";
 import { EFFECTIVE_CHARGE } from "../copperFacts";
 import { JOURNEY } from "../copperSettings";
-import type { View } from "./view";
+import { BOHR, type View } from "./view";
 
 // Each dot is one place an electron might be found. Dots are spread using a
 // simple textbook model (Slater-type orbitals) and the published pull on each
 // subshell. Full subshells, and s subshells, are round, so the cloud is too.
 
-const BOHR = 52.9177; // picometers
 const SUBSHELLS = [
   { name: "1s", n: 1, electrons: 2 },
   { name: "2s", n: 2, electrons: 2 },

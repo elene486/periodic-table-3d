@@ -2,7 +2,7 @@
 // because it changes on every frame.
 
 import { MathUtils } from "three";
-import { NUGGET_GRAMS, VALUES } from "../copperFacts";
+import { EFFECTIVE_CHARGE, NUGGET_GRAMS, VALUES } from "../copperFacts";
 
 export const LEVELS = [
   { id: "sample", name: "Sample" },
@@ -22,6 +22,10 @@ export const CELL = 0.43;
 /** Average (rms) radius of our 3D nucleus, matched to the measured one. */
 export const NUCLEUS_RMS = 0.8;
 
+export const BOHR = 52.9177; // picometers
+/** The finished atom's size: the 4s subshell's most likely distance becomes 0.72 units. */
+export const RESTING_ATOM_SCALE = 0.72 / ((4 * 4 * BOHR) / EFFECTIVE_CHARGE["4s"]);
+
 const UNIT_METERS = [
   nuggetUnit,
   (Number(VALUES.cellWidth.value) * 1e-12) / CELL,
@@ -34,7 +38,7 @@ export function createView() {
   let reduced = false;
   let target = 0;
   let depth = 0;
-  let atomScale = 1;
+  let atomScale = RESTING_ATOM_SCALE;
   const goal = { yaw: 0, pitch: RESTING_PITCH, zoom: 1 };
   const now = { ...goal };
 
@@ -42,6 +46,9 @@ export function createView() {
     connect(redraw: () => void) {
       invalidate = redraw;
       redraw();
+    },
+    disconnect(redraw: () => void) {
+      if (invalidate === redraw) invalidate = () => {};
     },
     redraw: () => invalidate(),
     setReduced(value: boolean) {
@@ -96,6 +103,8 @@ export function createView() {
     setAtomScale(value: number) {
       atomScale = value;
     },
+    /** The same, once we have arrived at the level. */
+    restingMetersPerUnit: (level: number) => UNIT_METERS[level] / (level === 2 ? atomScale : 1),
     metersPerUnit: (level: number) =>
       UNIT_METERS[level] / (Math.exp(3.2 * (depth - level)) * (level === 2 ? atomScale : 1)),
   };
