@@ -4,6 +4,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { ORBITALS } from "../copperFacts";
 import { BUTTON, FactLine, MONO } from "../FactParts";
 import WhenSeen from "../WhenSeen";
+import FlatOrbital from "./FlatOrbital";
 import { ORBITAL_SHAPES, type Kind } from "./orbitals";
 import StageBoundary from "./StageBoundary";
 
@@ -21,6 +22,7 @@ export default function OrbitalShapes({ still }: { still: boolean }) {
   const [kind, setKind] = useState<Kind>("d");
   const [index, setIndex] = useState(0);
   const [all, setAll] = useState(false);
+  const [lost, setLost] = useState(false);
   const [turn, setTurn] = useState({ yaw: -0.6, pitch: 0.35 });
   const last = useRef<{ x: number; y: number } | null>(null);
   const shapes = ORBITAL_SHAPES[kind];
@@ -66,11 +68,15 @@ export default function OrbitalShapes({ still }: { still: boolean }) {
         }}
       >
         <WhenSeen className="h-56 lg:h-[min(17rem,36dvh)]">
-          <StageBoundary fallback={<p className="flex h-full items-center justify-center px-6 text-center text-[#cbbcb2]">3D isn&apos;t working right now. The text below still describes each shape.</p>}>
-            <Suspense fallback={null}>
-              <OrbitalCanvas kind={kind} index={index} all={all} still={still} turn={turn} />
-            </Suspense>
-          </StageBoundary>
+          {lost ? (
+            <FlatOrbital kind={kind} index={index} all={all} turn={turn} />
+          ) : (
+            <StageBoundary onFailed={() => setLost(true)}>
+              <Suspense fallback={null}>
+                <OrbitalCanvas kind={kind} index={index} all={all} still={still} turn={turn} onLost={() => setLost(true)} />
+              </Suspense>
+            </StageBoundary>
+          )}
         </WhenSeen>
       </div>
       <p className="text-xs text-[#cbbcb2]">Shape only, not real size. It sticks out farther where the electron is more likely to be.</p>

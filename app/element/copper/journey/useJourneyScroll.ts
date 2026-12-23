@@ -27,6 +27,8 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
 
   useEffect(() => {
     function update() {
+      // Going to another page scrolls once more after this one is gone.
+      if (!journey.current) return;
       const stops = measure(journey, stage);
       const y = window.scrollY;
       let depth = 0;
@@ -39,7 +41,7 @@ export function useJourneyScroll(view: View, journey: Box, stage: Box) {
       view.setDepth(depth);
       // Set only where it is used. On the whole journey, every fact would have
       // to be restyled on each frame.
-      for (const element of journey.current!.querySelectorAll<HTMLElement>(".journey-rail, .journey-veil"))
+      for (const element of journey.current.querySelectorAll<HTMLElement>(".journey-rail, .journey-veil"))
         element.style.setProperty("--depth", String(depth));
       setActive(Math.round(depth));
       setNear((before) => {

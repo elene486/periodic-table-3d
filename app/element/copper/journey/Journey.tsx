@@ -1,9 +1,10 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { SOURCES, VALUES } from "../copperFacts";
-import { BUTTON, MONO, TITLE } from "../FactParts";
+import { MONO, TITLE } from "../FactParts";
 import { Rich } from "../SourcedValue";
 import { AtomFacts, CrystalFacts, NucleusFacts, SampleFacts } from "./LevelFacts";
 import OrbitalShapes from "./OrbitalShapes";
@@ -14,6 +15,7 @@ import { createView, LEVELS } from "./view";
 
 // The 3D code needs the browser's graphics card, so it never runs on the server.
 const Stage = dynamic(() => import("./Stage"), { ssr: false });
+const Pictures = dynamic(() => import("./Pictures"), { ssr: false });
 const AtomDiagrams = dynamic(() => import("./AtomDiagrams"), { ssr: false });
 
 function useMedia(query: string) {
@@ -63,16 +65,16 @@ function Message({ children }: { children: ReactNode }) {
   );
 }
 
-/** Covers the canvas, which browsers may paint white once 3D has stopped. */
-function StoppedMessage({ onRetry }: { onRetry: () => void }) {
+/** Says honestly that these are pictures, and how to get the 3D back. */
+function PicturesNote({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="journey-stopped absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#17110f] px-6 text-center text-[#cbbcb2] lg:pr-[42%]">
-      <p className="max-w-sm">
-        The 3D view isn&apos;t working right now, but all the facts still are. If trying again
-        doesn&apos;t help, quit your browser completely and open it again.
-      </p>
-      <button type="button" onClick={onRetry} className={BUTTON}>Try 3D again</button>
-    </div>
+    <p className="absolute inset-x-4 bottom-[6.75rem] z-10 rounded-lg bg-[#17110f]/85 px-3 py-1.5 text-xs leading-snug text-[#cbbcb2] lg:inset-x-auto lg:top-4 lg:bottom-auto lg:left-60 lg:w-[21vw]">
+      Your browser turned 3D off, so these are pictures.{" "}
+      <span className="max-lg:hidden">You can still turn them. To get 3D back, quit your browser and open it again. </span>
+      <button type="button" onClick={onRetry} className="font-medium text-[#f6c9a4] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#f6c9a4]">
+        Try 3D again
+      </button>
+    </p>
   );
 }
 
@@ -215,14 +217,18 @@ export default function Journey() {
           aria-label={DESCRIPTIONS[active]}
           className={`absolute inset-x-0 top-2 bottom-[6.5rem] transition-opacity duration-500 lg:inset-0 ${diagrams ? "opacity-0" : ""}`}
         >
-          <StageBoundary key={attempt} onFailed={onLost}>
-            <Stage
-              view={view} wide={wide} near={near} bent={bent} play={play} heavy={heavy}
-              onScale={drawScale} onReady={onReady} onStep={setStep}
-              onLost={onLost}
-            />
-          </StageBoundary>
-          {lost ? <StoppedMessage onRetry={restart} /> : !ready[active] && <Message>Loading 3D…</Message>}
+          {lost ? (
+            <Pictures view={view} wide={wide} level={active} onScale={drawScale} />
+          ) : (
+            <StageBoundary key={attempt} onFailed={onLost}>
+              <Stage
+                view={view} wide={wide} near={near} bent={bent} play={play} heavy={heavy}
+                onScale={drawScale} onReady={onReady} onStep={setStep}
+                onLost={onLost}
+              />
+            </StageBoundary>
+          )}
+          {!lost && !ready[active] && <Message>Loading 3D…</Message>}
         </div>
         {/* Without motion, each level fades in from the background instead. */}
         {reduced ? (
@@ -231,12 +237,22 @@ export default function Journey() {
           <div aria-hidden className="journey-veil pointer-events-none absolute inset-0" />
         )}
 
-        <h1 className={`${TITLE} pointer-events-none absolute top-3 left-4 text-2xl tracking-tight lg:top-7 lg:left-8 lg:text-5xl`}>
+        {lost && !diagrams && <PicturesNote onRetry={restart} />}
+
+        {/* Phones have room for the arrow only, beside the title. */}
+        <Link
+          href="/"
+          className="absolute top-2 left-3 z-10 flex size-9 items-center justify-center gap-2 rounded-full border border-[#d98a5b]/60 bg-[#17110f]/80 text-sm font-medium text-[#f6c9a4] hover:bg-[#d98a5b]/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f6c9a4] lg:top-4 lg:left-8 lg:h-8 lg:w-auto lg:px-3.5"
+        >
+          <span aria-hidden>←</span>
+          <span className="sr-only lg:not-sr-only">Periodic table</span>
+        </Link>
+        <h1 className={`${TITLE} pointer-events-none absolute top-2.5 left-15 text-2xl tracking-tight lg:top-14 lg:left-8 lg:text-5xl`}>
           Copper
         </h1>
 
-        <div className={`pointer-events-none absolute top-11 left-4 transition-opacity duration-500 lg:top-24 lg:left-8 ${active === 2 && !flat ? "opacity-100" : "opacity-0"}`}>
-          <TypedConfiguration step={step} />
+        <div className={`pointer-events-none absolute top-11 left-4 transition-opacity duration-500 lg:top-28 lg:left-8 ${active === 2 && !flat ? "opacity-100" : "opacity-0"}`}>
+          <TypedConfiguration step={lost ? SUBSHELLS.length + 1 : step} />
         </div>
 
         {active === 2 && (
