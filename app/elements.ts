@@ -1,0 +1,150 @@
+// The 118 elements and where they sit in the table.
+//
+// Names and symbols: PubChem periodic table (National Library of Medicine).
+// Positions: WebElements. It puts Lu and Lr in group 3; some other tables put
+// La and Ac there instead.
+// Both were read on 22 December 2026. Symbols match in both sources.
+
+export const ELEMENT_SOURCES = {
+  names: { name: "PubChem", url: "https://pubchem.ncbi.nlm.nih.gov/periodic-table/" },
+  positions: { name: "WebElements", url: "https://www.webelements.com/" },
+};
+
+export type Element = {
+  number: number;
+  symbol: string;
+  name: string;
+  /** 1 to 18. For the two rows below the table, this is only where the box is drawn. */
+  column: number;
+  /** 1 to 7 are the periods. 8 is the lanthanoid row and 9 the actinoid row. */
+  row: number;
+};
+
+// In order of atomic number: symbol, name, column, row.
+const DATA: [string, string, number, number][] = [
+  ["H", "Hydrogen", 1, 1],
+  ["He", "Helium", 18, 1],
+  ["Li", "Lithium", 1, 2],
+  ["Be", "Beryllium", 2, 2],
+  ["B", "Boron", 13, 2],
+  ["C", "Carbon", 14, 2],
+  ["N", "Nitrogen", 15, 2],
+  ["O", "Oxygen", 16, 2],
+  ["F", "Fluorine", 17, 2],
+  ["Ne", "Neon", 18, 2],
+  ["Na", "Sodium", 1, 3],
+  ["Mg", "Magnesium", 2, 3],
+  ["Al", "Aluminum", 13, 3],
+  ["Si", "Silicon", 14, 3],
+  ["P", "Phosphorus", 15, 3],
+  ["S", "Sulfur", 16, 3],
+  ["Cl", "Chlorine", 17, 3],
+  ["Ar", "Argon", 18, 3],
+  ["K", "Potassium", 1, 4],
+  ["Ca", "Calcium", 2, 4],
+  ["Sc", "Scandium", 3, 4],
+  ["Ti", "Titanium", 4, 4],
+  ["V", "Vanadium", 5, 4],
+  ["Cr", "Chromium", 6, 4],
+  ["Mn", "Manganese", 7, 4],
+  ["Fe", "Iron", 8, 4],
+  ["Co", "Cobalt", 9, 4],
+  ["Ni", "Nickel", 10, 4],
+  ["Cu", "Copper", 11, 4],
+  ["Zn", "Zinc", 12, 4],
+  ["Ga", "Gallium", 13, 4],
+  ["Ge", "Germanium", 14, 4],
+  ["As", "Arsenic", 15, 4],
+  ["Se", "Selenium", 16, 4],
+  ["Br", "Bromine", 17, 4],
+  ["Kr", "Krypton", 18, 4],
+  ["Rb", "Rubidium", 1, 5],
+  ["Sr", "Strontium", 2, 5],
+  ["Y", "Yttrium", 3, 5],
+  ["Zr", "Zirconium", 4, 5],
+  ["Nb", "Niobium", 5, 5],
+  ["Mo", "Molybdenum", 6, 5],
+  ["Tc", "Technetium", 7, 5],
+  ["Ru", "Ruthenium", 8, 5],
+  ["Rh", "Rhodium", 9, 5],
+  ["Pd", "Palladium", 10, 5],
+  ["Ag", "Silver", 11, 5],
+  ["Cd", "Cadmium", 12, 5],
+  ["In", "Indium", 13, 5],
+  ["Sn", "Tin", 14, 5],
+  ["Sb", "Antimony", 15, 5],
+  ["Te", "Tellurium", 16, 5],
+  ["I", "Iodine", 17, 5],
+  ["Xe", "Xenon", 18, 5],
+  ["Cs", "Cesium", 1, 6],
+  ["Ba", "Barium", 2, 6],
+  ["La", "Lanthanum", 3, 8],
+  ["Ce", "Cerium", 4, 8],
+  ["Pr", "Praseodymium", 5, 8],
+  ["Nd", "Neodymium", 6, 8],
+  ["Pm", "Promethium", 7, 8],
+  ["Sm", "Samarium", 8, 8],
+  ["Eu", "Europium", 9, 8],
+  ["Gd", "Gadolinium", 10, 8],
+  ["Tb", "Terbium", 11, 8],
+  ["Dy", "Dysprosium", 12, 8],
+  ["Ho", "Holmium", 13, 8],
+  ["Er", "Erbium", 14, 8],
+  ["Tm", "Thulium", 15, 8],
+  ["Yb", "Ytterbium", 16, 8],
+  ["Lu", "Lutetium", 3, 6],
+  ["Hf", "Hafnium", 4, 6],
+  ["Ta", "Tantalum", 5, 6],
+  ["W", "Tungsten", 6, 6],
+  ["Re", "Rhenium", 7, 6],
+  ["Os", "Osmium", 8, 6],
+  ["Ir", "Iridium", 9, 6],
+  ["Pt", "Platinum", 10, 6],
+  ["Au", "Gold", 11, 6],
+  ["Hg", "Mercury", 12, 6],
+  ["Tl", "Thallium", 13, 6],
+  ["Pb", "Lead", 14, 6],
+  ["Bi", "Bismuth", 15, 6],
+  ["Po", "Polonium", 16, 6],
+  ["At", "Astatine", 17, 6],
+  ["Rn", "Radon", 18, 6],
+  ["Fr", "Francium", 1, 7],
+  ["Ra", "Radium", 2, 7],
+  ["Ac", "Actinium", 3, 9],
+  ["Th", "Thorium", 4, 9],
+  ["Pa", "Protactinium", 5, 9],
+  ["U", "Uranium", 6, 9],
+  ["Np", "Neptunium", 7, 9],
+  ["Pu", "Plutonium", 8, 9],
+  ["Am", "Americium", 9, 9],
+  ["Cm", "Curium", 10, 9],
+  ["Bk", "Berkelium", 11, 9],
+  ["Cf", "Californium", 12, 9],
+  ["Es", "Einsteinium", 13, 9],
+  ["Fm", "Fermium", 14, 9],
+  ["Md", "Mendelevium", 15, 9],
+  ["No", "Nobelium", 16, 9],
+  ["Lr", "Lawrencium", 3, 7],
+  ["Rf", "Rutherfordium", 4, 7],
+  ["Db", "Dubnium", 5, 7],
+  ["Sg", "Seaborgium", 6, 7],
+  ["Bh", "Bohrium", 7, 7],
+  ["Hs", "Hassium", 8, 7],
+  ["Mt", "Meitnerium", 9, 7],
+  ["Ds", "Darmstadtium", 10, 7],
+  ["Rg", "Roentgenium", 11, 7],
+  ["Cn", "Copernicium", 12, 7],
+  ["Nh", "Nihonium", 13, 7],
+  ["Fl", "Flerovium", 14, 7],
+  ["Mc", "Moscovium", 15, 7],
+  ["Lv", "Livermorium", 16, 7],
+  ["Ts", "Tennessine", 17, 7],
+  ["Og", "Oganesson", 18, 7],
+];
+
+export const ELEMENTS: Element[] = DATA.map(([symbol, name, column, row], i) => ({
+  number: i + 1, symbol, name, column, row,
+}));
+
+/** Elements that have their own page, by symbol. Add new ones here. */
+export const PAGES: Record<string, string> = { Cu: "/element/copper" };
